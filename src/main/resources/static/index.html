@@ -1633,8 +1633,51 @@ html, body {
   cargarConfiguracionFooter();
   cargarResenasPrincipales();
 </script>
+<style id="gamerzone-mobile-fix">
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  @media (max-width: 600px) {
+    .categorias, .carrusel-categorias, .cats-row {
+      gap: 10px !important;
+      padding-left: 4px !important;
+      padding-right: 12px !important;
+    }
+
+    .categorias > *, .carrusel-categorias > *, .cats-row > * {
+      flex: 0 0 44vw !important;
+      min-width: 0 !important;
+    }
+
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 10px !important;
+    }
+
+    .prod {
+      min-width: 0 !important;
+    }
+
+    .prod-img {
+      height: 135px !important;
+    }
+
+    .prod-img img {
+      color: transparent !important;
+      font-size: 0 !important;
+    }
+
+    .prod-body {
+      padding: 12px !important;
+      gap: 5px !important;
+    }
+  }
+</style>
 </body>
 </html>
+
 
 
 
