@@ -634,6 +634,25 @@ html, body {
     gap: 14px;
   }
 }
+
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  @media (max-width: 600px) {
+    .grid {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .prod-img img {
+      font-size: 0.78rem;
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
 </style>
 </head>
 <body>
@@ -1616,6 +1635,7 @@ html, body {
 </script>
 </body>
 </html>
+
 
 
 
