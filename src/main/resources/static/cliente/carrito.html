@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi carrito | GamerZone</title>
+<style>
+  :root {
+    --bg: #0b0b14;
+    --bg-2: #11111f;
+    --card: #15152a;
+    --line: #26264a;
+    --text: #eef0ff;
+    --muted: #9a9cc4;
+    --blue: #00b3ff;
+    --purple: #8a3ffc;
+    --ok: #00dc96;
+    --error: #ff465a;
+    --yape: #a64bd6;
+    --plin: #19c3d9;
+    --grad: linear-gradient(135deg, var(--blue), var(--purple));
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background:
+      radial-gradient(circle at 10% 0%, rgba(0, 179, 255, .14), transparent 40%),
+      radial-gradient(circle at 90% 100%, rgba(138, 63, 252, .18), transparent 40%),
+      var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    min-height: 100vh;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; border: none; }
+  .container { width: min(1150px, 92%); margin: 0 auto; }
+
+  /* ===== Cabecera ===== */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11, 11, 20, 0.88); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav { display: flex; align-items: center; gap: 20px; padding: 14px 0; }
+  .logo { font-size: 1.6rem; font-weight: 800; letter-spacing: 1px; }
+  .logo span {
+    background: var(--grad); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .nav-links { display: flex; gap: 20px; margin-left: 10px; }
+  .nav-links a { color: var(--muted); font-weight: 500; transition: color .2s; }
+  .nav-links a:hover, .nav-links a.actual { color: var(--text); }
+  .nav .espacio { flex: 1; }
+  .btn-salir {
+    background: transparent; color: var(--text); border: 1px solid var(--line);
+    padding: 9px 18px; border-radius: 30px; font-weight: 600; transition: border-color .2s;
+  }
+  .btn-salir:hover { border-color: var(--blue); }
+
+  /* ===== Página ===== */
+  main { padding: 36px 0 60px; }
+  h1 { font-size: 1.9rem; margin-bottom: 24px; }
+  h1::after {
+    content: ""; display: block; width: 60px; height: 4px; margin-top: 8px;
+    background: var(--grad); border-radius: 4px;
+  }
+  .columnas { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; align-items: start; }
+  .cabecera-lista { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; color: var(--muted); }
+  .link-vaciar { background: transparent; color: var(--muted); font-size: .9rem; text-decoration: underline; }
+  .link-vaciar:hover { color: #ff9aa6; }
+
+  /* ===== Productos del carrito ===== */
+  .item {
+    display: grid; grid-template-columns: 76px 1fr auto auto auto; gap: 14px; align-items: center;
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px; margin-bottom: 14px; transition: border-color .2s;
+  }
+  .item.problema { border-color: var(--error); }
+  .foto {
+    width: 76px; height: 76px; border-radius: 12px; overflow: hidden; background: #0f0f20;
+    display: grid; place-items: center; font-size: 2rem; border: 1px solid var(--line);
+  }
+  .foto img { width: 100%; height: 100%; object-fit: cover; }
+  .info b { display: block; margin-bottom: 2px; }
+  .info .unitario { color: var(--muted); font-size: .88rem; }
+  .problema-texto { margin-top: 6px; color: #ff9aa6; font-size: .85rem; }
+  .btn-ajustar {
+    margin-top: 6px; padding: 4px 12px; border-radius: 20px; font-size: .8rem; font-weight: 600;
+    background: transparent; color: var(--text); border: 1px solid var(--line);
+  }
+  .btn-ajustar:hover { border-color: var(--blue); }
+  .cantidad { display: flex; align-items: center; gap: 10px; }
+  .cantidad button {
+    width: 32px; height: 32px; border-radius: 50%; background: #0f0f20; color: var(--text);
+    border: 1px solid var(--line); font-size: 1.1rem; font-weight: 700; transition: border-color .2s;
+  }
+  .cantidad button:hover:not(:disabled) { border-color: var(--blue); }
+  .cantidad button:disabled { opacity: .35; cursor: not-allowed; }
+  .cantidad span { min-width: 22px; text-align: center; font-weight: 700; }
+  .subtotal { font-weight: 800; white-space: nowrap; min-width: 90px; text-align: right; }
+  .quitar { background: transparent; color: var(--muted); font-size: 1.1rem; padding: 6px; border-radius: 8px; }
+  .quitar:hover { color: #ff9aa6; }
+
+  /* ===== Resumen y pago ===== */
+  .resumen {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px;
+    box-shadow: 0 20px 60px rgba(138, 63, 252, .15);
+  }
+  .resumen h2 { font-size: 1.2rem; margin-bottom: 14px; }
+  .resumen h3 { font-size: 1rem; margin: 20px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .fila { display: flex; justify-content: space-between; padding: 6px 0; color: var(--muted); }
+  .fila.total { color: var(--text); font-size: 1.3rem; font-weight: 800; padding-top: 10px; }
+  .alerta {
+    margin-top: 12px; padding: 10px 14px; border-radius: 10px; font-size: .88rem;
+    background: rgba(255, 70, 90, .12); border: 1px solid var(--error); color: #ff9aa6;
+  }
+  label.etq { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
+  .campo-pago input, .resumen input[type=text], .resumen input[type=tel], .resumen input[type=password] {
+    width: 100%; padding: 11px 14px; margin-bottom: 14px; background: #0f0f20; color: var(--text);
+    border: 1px solid var(--line); border-radius: 12px; outline: none; font-size: .96rem; font-family: inherit;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .resumen input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(0, 179, 255, .2); }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .error-form {
+    display: none; padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: .9rem;
+    background: rgba(255, 70, 90, .12); border: 1px solid var(--error); color: #ff9aa6;
+  }
+  .error-form.ver { display: block; }
+
+  /* ===== Métodos de pago ===== */
+  .metodos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .metodo {
+    position: relative; display: flex; align-items: center; gap: 10px; cursor: pointer;
+    padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: #0f0f20;
+    transition: border-color .2s, box-shadow .2s, transform .2s;
+  }
+  .metodo:hover { transform: translateY(-2px); }
+  .metodo input { position: absolute; opacity: 0; pointer-events: none; }
+  .metodo .icono { font-size: 1.4rem; }
+  .metodo b { display: block; font-size: .92rem; }
+  .metodo small { display: block; color: var(--muted); font-size: .72rem; line-height: 1.2; }
+  .metodo.sel { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(0, 179, 255, .18); }
+  .metodo.yape.sel { border-color: var(--yape); box-shadow: 0 0 0 3px rgba(166, 75, 214, .22); }
+  .metodo.plin.sel { border-color: var(--plin); box-shadow: 0 0 0 3px rgba(25, 195, 217, .2); }
+  .metodo.efectivo.sel { border-color: var(--ok); box-shadow: 0 0 0 3px rgba(0, 220, 150, .18); }
+
+  .panel-pago { border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; background: rgba(15, 15, 32, .6); animation: entrar .3s ease; }
+  @keyframes entrar { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .panel-pago h4 { font-size: .95rem; margin-bottom: 10px; }
+  .marca { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: .72rem; font-weight: 700; background: var(--line); color: var(--muted); margin-left: 8px; vertical-align: middle; }
+  .marca.detectada { background: rgba(0, 179, 255, .18); color: var(--blue); }
+  .qr-caja { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
+  .qr { background: #fff; padding: 8px; border-radius: 12px; width: 124px; height: 124px; flex-shrink: 0; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .qr-info { font-size: .88rem; color: var(--muted); }
+  .qr-info b { display: block; color: var(--text); font-size: 1.1rem; letter-spacing: 1px; margin: 2px 0; }
+  .qr-info .monto { color: var(--text); font-weight: 800; }
+  .pasos { color: var(--muted); font-size: .82rem; margin-bottom: 12px; line-height: 1.5; }
+  .aviso-demo {
+    display: flex; gap: 10px; padding: 10px 12px; border-radius: 12px; margin-bottom: 14px; font-size: .8rem;
+    background: rgba(255, 184, 77, .1); border: 1px solid rgba(255, 184, 77, .5); color: #ffd08a;
+  }
+  .btn {
+    display: inline-block; padding: 13px 22px; border-radius: 30px; font-weight: 700; color: #fff; text-align: center; font-size: 1rem;
+    background: var(--grad); box-shadow: 0 6px 20px rgba(138, 63, 252, .3);
+    transition: transform .2s, opacity .2s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-completo { width: 100%; }
+  .btn-sec { background: transparent; border: 1px solid var(--line); box-shadow: none; color: var(--text); }
+  .btn-sec:hover { border-color: var(--blue); }
+  .nota-pago { margin-top: 12px; color: var(--muted); font-size: .78rem; text-align: center; }
+
+  /* ===== Carrito vacío y comprobante ===== */
+  .estado-central {
+    text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 44px 24px; max-width: 560px; margin: 20px auto;
+  }
+  .estado-central .grande { font-size: 4rem; margin-bottom: 10px; }
+  .estado-central h2 { margin-bottom: 8px; }
+  .estado-central p { color: var(--muted); margin-bottom: 22px; }
+  .estado-central .botones { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .comprobante { text-align: left; background: #0f0f20; border: 1px dashed var(--line); border-radius: 14px; padding: 6px 18px; margin: 0 0 22px; }
+  .comprobante div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+  .comprobante div:last-child { border-bottom: none; }
+  .comprobante span { color: var(--muted); }
+  .comprobante b { text-align: right; }
+  .pagado { color: var(--ok); }
+  .pendiente { color: #ffb84d; }
+
+  /* ===== Procesando el pago ===== */
+  .procesando {
+    position: fixed; inset: 0; z-index: 300; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: rgba(5, 5, 12, .88); backdrop-filter: blur(5px); text-align: center; padding: 20px;
+  }
+  .procesando.ver { display: flex; }
+  .rueda { width: 58px; height: 58px; border-radius: 50%; border: 5px solid var(--line); border-top-color: var(--blue); border-right-color: var(--purple); animation: girar 0.9s linear infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .procesando b { font-size: 1.15rem; }
+  .procesando span { color: var(--muted); font-size: .9rem; }
+
+  /* ===== Avisos ===== */
+  #aviso {
+    position: fixed; bottom: 24px; right: 24px; z-index: 200; max-width: 360px;
+    background: var(--card); border: 1px solid var(--blue); border-radius: 12px;
+    padding: 14px 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+    transform: translateY(120px); opacity: 0; transition: .35s;
+  }
+  #aviso.ver { transform: translateY(0); opacity: 1; }
+  #aviso.error { border-color: var(--error); }
+
+  /* ===== Adaptable a celulares y tablets ===== */
+  @media (max-width: 900px) {
+    .columnas { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 620px) {
+    .item { grid-template-columns: 64px 1fr; }
+    .foto { width: 64px; height: 64px; }
+    .cantidad, .subtotal, .quitar { grid-column: 2; }
+    .subtotal { text-align: left; }
+    .nav-links { display: none; }
+    .metodos { grid-template-columns: 1fr; }
+    .qr-caja { flex-direction: column; align-items: flex-start; }
+  }
+  /* ===== Mejoras Checkout GamerZone ===== */
+  .envio-box {
+    background: rgba(0, 179, 255, 0.08);
+    border: 1px solid rgba(0, 179, 255, 0.28);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .envio-texto { font-size: .85rem; color: #e2e8f0; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .envio-barra { height: 7px; background: #0f0f20; border-radius: 99px; overflow: hidden; }
+  .envio-progreso { height: 100%; background: var(--grad); width: 0%; transition: width .35s ease; }
+
+  .tipo-entrega { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .btn-entrega {
+    padding: 10px 12px; border-radius: 12px; background: #0f0f20; color: var(--muted);
+    border: 1px solid var(--line); font-size: .85rem; font-weight: 600; text-align: center; transition: .2s;
+  }
+  .btn-entrega.activo { border-color: var(--blue); color: var(--text); background: rgba(0, 179, 255, 0.12); }
+
+  .sugerencias-box {
+    margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line);
+  }
+  .sugerencias-box h3 { font-size: 1.05rem; margin-bottom: 12px; color: #e2e8f0; }
+  .sugerencias-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .sug-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+    display: flex; flex-direction: column; gap: 6px; transition: border-color .2s;
+  }
+  .sug-card:hover { border-color: var(--purple); }
+  .sug-card img { width: 100%; height: 95px; object-fit: cover; border-radius: 10px; background: #0f0f20; }
+  .sug-card b { font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sug-card span { color: var(--blue); font-weight: 700; font-size: .92rem; }
+  .sug-card button {
+    margin-top: auto; padding: 7px 10px; border-radius: 99px; background: rgba(138, 63, 252, 0.18);
+    border: 1px solid rgba(138, 63, 252, 0.45); color: #fff; font-size: .8rem; font-weight: 600;
+  }
+  .sug-card button:hover { background: var(--grad); border-color: transparent; }
+
+  @media (max-width: 820px) {
+    .columnas { grid-template-columns: 1fr !important; }
+    .item { grid-template-columns: 64px 1fr auto !important; gap: 10px !important; }
+    .foto { width: 64px !important; height: 64px !important; }
+    .subtotal { grid-column: 2; text-align: left !important; font-size: .95rem; }
+    .cantidad { grid-column: 3; }
+    .metodos { grid-template-columns: 1fr !important; }
+    .qr-caja { flex-direction: column; text-align: center; }
+  }
+  .cupon-box {
+    margin: 12px 0 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .cupon-fila {
+    display: flex;
+    gap: 8px;
+  }
+  .cupon-fila input {
+    flex: 1;
+    margin-bottom: 0 !important;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: .5px;
+  }
+  .btn-cupon {
+    padding: 0 16px;
+    border-radius: 10px;
+    background: rgba(0, 179, 255, 0.14);
+    border: 1px solid rgba(0, 179, 255, 0.4);
+    color: #fff;
+    font-weight: 600;
+    font-size: .85rem;
+    white-space: nowrap;
+  }
+  .btn-cupon:hover { background: var(--grad); border-color: transparent; }
+  .cupon-msg { font-size: .8rem; margin-top: 6px; min-height: 16px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container nav">
+    <a href="/index.html" class="logo">GAMER<span>ZONE</span></a>
+    <nav class="nav-links">
+      <a href="/index.html">Tienda</a>
+      <a href="/cliente/carrito.html" class="actual">Mi carrito</a>
+      <a href="/cliente/pedidos.html">Mis pedidos</a>
+    </nav>
+    <div class="espacio"></div>
+    <button class="btn-salir" id="btnSalir">Cerrar sesión</button>
+  </div>
+</header>
+
+<main class="container">
+  <h1>Mi carrito</h1>
+
+  <!-- Carrito vacío -->
+  <div class="estado-central" id="vacio" hidden>
+    <div class="grande"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div>
+    <h2>Tu carrito está vacío</h2>
+    <p>Agrega productos desde la tienda para empezar tu compra.</p>
+    <div class="botones"><a href="/index.html" class="btn">Ir a la tienda</a></div>
+  </div>
+
+  <!-- Carrito con productos -->
+  <div class="columnas" id="conCarrito" hidden>
+    <section>
+      <div class="cabecera-lista">
+        <span id="textoCantidad"></span>
+        <button class="link-vaciar" id="btnVaciar">Vaciar carrito</button>
+      </div>
+      <div id="lista"></div>
+      <div class="sugerencias-box" id="bloqueSugerencias" hidden>
+        <h3>Completa tu setup</h3>
+        <div class="sugerencias-grid" id="gridSugerencias"></div>
+      </div>
+    </section>
+
+    <aside class="resumen">
+      <h2>Resumen del pedido</h2>
+      <div class="envio-box">
+        <div class="envio-texto"><span id="textoEnvio">Calculando envío...</span><b id="pctEnvio">0%</b></div>
+        <div class="envio-barra"><div class="envio-progreso" id="barraEnvio"></div></div>
+      </div>
+      <div class="fila"><span>Unidades</span><b id="resUnidades">0</b></div>
+      <div class="fila"><span>Envío estimado</span><b id="resEnvio" style="color:var(--ok)">GRATIS</b></div>
+      <div class="fila total"><span>Total a pagar</span><b id="resTotal">S/ 0.00</b></div>
+      <div class="alerta" id="alertaNoDisponible" hidden>
+        Hay productos que ya no tienen stock suficiente. Ajusta la cantidad o quítalos para poder continuar.
+      </div>
+
+      <form id="formPedido" novalidate>
+        <h3>1. Datos de entrega</h3>
+        <div class="tipo-entrega">
+          <button type="button" class="btn-entrega activo" id="btnDelivery"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Delivery a domicilio</button>
+          <button type="button" class="btn-entrega" id="btnRecojo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Recojo en tienda</button>
+        </div>
+        <label class="etq" for="direccion">Dirección de entrega *</label>
+        <input type="text" id="direccion" maxlength="255" placeholder="Calle, número, distrito, ciudad" autocomplete="street-address">
+        <label class="etq" for="telefono">Teléfono de contacto *</label>
+        <input type="tel" id="telefono" maxlength="20" placeholder="987654321" autocomplete="tel">
+
+        <h3>2. Método de pago</h3>
+        <div class="metodos" id="metodos">
+          <label class="metodo yape sel"><input type="radio" name="metodo" value="YAPE" checked>
+            <span class="icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span><span><b>Yape</b><small>Con tu código de aprobación</small></span></label>
+          <label class="metodo plin"><input type="radio" name="metodo" value="PLIN">
+            <span class="icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span><span><b>Plin</b><small>Con tu número de operación</small></span></label>
+          <label class="metodo tarjeta"><input type="radio" name="metodo" value="TARJETA">
+            <span class="icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span><span><b>Tarjeta</b><small>Crédito o débito</small></span></label>
+          <label class="metodo efectivo"><input type="radio" name="metodo" value="CONTRA_ENTREGA">
+            <span class="icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg></span><span><b>Contra entrega</b><small>Pagas al recibir</small></span></label>
+        </div>
+
+        <div class="aviso-demo" id="avisoDemo">
+          <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+          <span><b>Modo demostración.</b> No se cobra nada. No ingreses datos reales: usa números de prueba.</span>
+        </div>
+
+        <!-- Yape -->
+        <div class="panel-pago" id="panel-YAPE">
+          <h4>Paga con Yape</h4>
+          <div class="qr-caja">
+            <div class="qr" id="qrYape"></div>
+            <div class="qr-info">
+              Yapea al número
+              <b>987 654 321</b>
+              GamerZone S.A.C.<br>
+              Monto: <span class="monto" id="montoYape">S/ 0.00</span>
+              <br><small>QR de demostración</small>
+            </div>
+          </div>
+          <p class="pasos">Abre Yape, yapea el monto y copia el <b>código de aprobación</b> de 6 dígitos que te muestra la app.</p>
+          <label class="etq" for="yapeCelular">Tu celular Yape</label>
+          <input type="tel" id="yapeCelular" maxlength="9" inputmode="numeric" placeholder="9XXXXXXXX" autocomplete="off">
+          <label class="etq" for="yapeCodigo">Código de aprobación (6 dígitos)</label>
+          <input type="tel" id="yapeCodigo" maxlength="6" inputmode="numeric" placeholder="000000" autocomplete="off">
+        </div>
+
+        <!-- Plin -->
+        <div class="panel-pago" id="panel-PLIN" hidden>
+          <h4>Paga con Plin</h4>
+          <div class="qr-caja">
+            <div class="qr" id="qrPlin"></div>
+            <div class="qr-info">
+              Plinea al número
+              <b>987 654 321</b>
+              GamerZone S.A.C.<br>
+              Monto: <span class="monto" id="montoPlin">S/ 0.00</span>
+              <br><small>QR de demostración</small>
+            </div>
+          </div>
+          <p class="pasos">Abre tu app, plinea el monto y escribe el <b>número de operación</b> de 6 dígitos del comprobante.</p>
+          <label class="etq" for="plinCelular">Tu celular Plin</label>
+          <input type="tel" id="plinCelular" maxlength="9" inputmode="numeric" placeholder="9XXXXXXXX" autocomplete="off">
+          <label class="etq" for="plinCodigo">Número de operación (6 dígitos)</label>
+          <input type="tel" id="plinCodigo" maxlength="6" inputmode="numeric" placeholder="000000" autocomplete="off">
+        </div>
+
+        <!-- Tarjeta -->
+        <div class="panel-pago" id="panel-TARJETA" hidden>
+          <h4>Tarjeta de crédito o débito <span class="marca" id="marcaTarjeta">Tarjeta</span></h4>
+          <label class="etq" for="tNumero">Número de tarjeta</label>
+          <input type="tel" id="tNumero" inputmode="numeric" placeholder="0000 0000 0000 0000" autocomplete="off" maxlength="19">
+          <label class="etq" for="tNombre">Nombre del titular</label>
+          <input type="text" id="tNombre" placeholder="Como aparece en la tarjeta" autocomplete="off" maxlength="60">
+          <div class="dos">
+            <div>
+              <label class="etq" for="tVence">Vencimiento</label>
+              <input type="tel" id="tVence" inputmode="numeric" placeholder="MM/AA" autocomplete="off" maxlength="5">
+            </div>
+            <div>
+              <label class="etq" for="tCvv">CVV</label>
+              <input type="password" id="tCvv" inputmode="numeric" placeholder="•••" autocomplete="off" maxlength="4">
+            </div>
+          </div>
+          <p class="pasos" style="margin-bottom:0">Para probar puedes usar <b>4242 4242 4242 4242</b>, vencimiento <b>12/30</b> y CVV <b>123</b>.</p>
+        </div>
+
+        <!-- Contra entrega -->
+        <div class="panel-pago" id="panel-CONTRA_ENTREGA" hidden>
+          <h4>Pago contra entrega</h4>
+          <p class="pasos" style="margin-bottom:0">
+            Pagas en efectivo cuando recibas tu pedido. Ten listo el monto exacto de
+            <b id="montoEfectivo">S/ 0.00</b>. Tu pedido quedará registrado con el pago pendiente.
+          </p>
+        </div>
+
+        <div class="error-form" id="errorPedido"></div>
+        <button type="submit" class="btn btn-completo" id="btnComprar">Pagar</button>
+      </form>
+      <p class="nota-pago">Tus datos de tarjeta nunca se guardan: solo se registran los últimos 4 dígitos.</p>
+    </aside>
+  </div>
+
+  <!-- Comprobante: pedido realizado -->
+  <div class="estado-central" id="exito" hidden>
+    <div class="grande" id="exitoIcono"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+    <h2 id="exitoTitulo">¡Pedido realizado!</h2>
+    <p id="exitoTexto"></p>
+    <div class="comprobante" id="comprobante"></div>
+    <div class="botones">
+      <a href="/cliente/pedidos.html" class="btn">Ver mis pedidos</a>
+      <a href="/index.html" class="btn btn-sec">Seguir comprando</a>
+    </div>
+  </div>
+</main>
+
+<!-- Pantalla de "procesando el pago" -->
+<div class="procesando" id="procesando">
+  <div class="rueda"></div>
+  <b id="procesandoTitulo">Procesando tu pago...</b>
+  <span id="procesandoTexto">No cierres esta ventana</span>
+</div>
+
+<div id="aviso"></div>
+
+<script>
+  var carrito = { items: [], totalUnidades: 0, total: 0 };
+  var MAX_POR_PRODUCTO = 99;
+  var metodoActual = "YAPE";
+  var enProceso = false;
+
+  var NOMBRES_METODO = { YAPE: "Yape", PLIN: "Plin", TARJETA: "Tarjeta", CONTRA_ENTREGA: "Pago contra entrega" };
+
+  // ===== Utilidades =====
+  function esc(texto) {
+    return String(texto == null ? "" : texto)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function dinero(n) { return "S/ " + Number(n).toFixed(2); }
+  function porId(id) { return document.getElementById(id); }
+  function soloDigitos(texto) { return String(texto).replace(/\D/g, ""); }
+  function espera(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  // Solo se muestran archivos que estén en la carpeta de subidas de la tienda
+  function rutaSegura(ruta) { return ruta && ruta.indexOf("/uploads/") === 0 ? ruta : null; }
+
+  var temporizadorAviso;
+  function aviso(mensaje, esError) {
+    var caja = porId("aviso");
+    caja.textContent = mensaje;
+    caja.className = "ver" + (esError ? " error" : "");
+    clearTimeout(temporizadorAviso);
+    temporizadorAviso = setTimeout(function () { caja.className = ""; }, 3200);
+  }
+
+  // Todas las llamadas a la API pasan por aquí
+  async function api(url, opciones) {
+    opciones = opciones || {};
+    var cabeceras = {};
+    var cuerpo;
+    if (opciones.cuerpo !== undefined) {
+      cabeceras["Content-Type"] = "application/json";
+      cuerpo = JSON.stringify(opciones.cuerpo);
+    }
+    var respuesta = await fetch(url, { method: opciones.metodo || "GET", headers: cabeceras, body: cuerpo });
+    if (respuesta.status === 401) { window.location.href = "/cliente/login.html"; throw new Error("Sin sesión"); }
+    if (respuesta.status === 403) { window.location.href = "/index.html"; throw new Error("Sin permiso"); }
+    var datos = null;
+    try { datos = await respuesta.json(); } catch (e) { }
+    return { ok: respuesta.ok, datos: datos };
+  }
+
+  porId("btnSalir").addEventListener("click", async function () {
+    try { await fetch("/logout", { method: "POST" }); } catch (e) { }
+    window.location.href = "/index.html";
+  });
+
+  // ===== Dibujar el carrito =====
+  function mensajeProblema(item) {
+    if (item.stock <= 0) return "Agotado";
+    if (item.stock < item.cantidad) return "Solo quedan " + item.stock + " unidad(es) disponibles";
+    return "Este producto ya no está disponible";
+  }
+
+  function dibujar() {
+    var vacio = carrito.items.length === 0;
+    porId("vacio").hidden = !vacio;
+    porId("conCarrito").hidden = vacio;
+    if (vacio) return;
+
+    porId("textoCantidad").textContent = carrito.items.length + " producto(s) en tu carrito";
+
+    porId("lista").innerHTML = carrito.items.map(function (it) {
+      var imagen = rutaSegura(it.imagenUrl);
+      var puedeAjustar = it.stock > 0 && it.stock < it.cantidad;
+      return '<article class="item' + (it.disponible ? '' : ' problema') + '">' +
+        '<div class="foto">' + (imagen ? '<img src="' + esc(imagen) + '" alt="">' : '📦') + '</div>' +
+        '<div class="info">' +
+          '<b>' + esc(it.nombre) + '</b>' +
+          '<span class="unitario">' + dinero(it.precio) + ' c/u</span>' +
+          (it.disponible ? '' :
+            '<div class="problema-texto">⚠️ ' + esc(mensajeProblema(it)) + '</div>' +
+            (puedeAjustar ? '<button class="btn-ajustar" data-accion="ajustar" data-id="' + it.productoId + '" data-stock="' + it.stock + '">Ajustar a ' + it.stock + '</button>' : '')) +
+        '</div>' +
+        '<div class="cantidad">' +
+          '<button data-accion="menos" data-id="' + it.productoId + '" data-cantidad="' + it.cantidad + '"' + (it.cantidad <= 1 ? ' disabled' : '') + ' aria-label="Disminuir">−</button>' +
+          '<span>' + it.cantidad + '</span>' +
+          '<button data-accion="mas" data-id="' + it.productoId + '" data-cantidad="' + it.cantidad + '"' +
+            ((it.cantidad >= it.stock || it.cantidad >= MAX_POR_PRODUCTO) ? ' disabled' : '') + ' aria-label="Aumentar">+</button>' +
+        '</div>' +
+        '<div class="subtotal">' + dinero(it.subtotal) + '</div>' +
+        '<button class="quitar" data-accion="quitar" data-id="' + it.productoId + '" title="Quitar del carrito" aria-label="Quitar">🗑️</button>' +
+      '</article>';
+    }).join("");
+
+    porId("resUnidades").textContent = carrito.totalUnidades;
+    porId("resTotal").textContent = dinero(carrito.total);
+    porId("montoYape").textContent = dinero(carrito.total);
+    porId("montoPlin").textContent = dinero(carrito.total);
+    porId("montoEfectivo").textContent = dinero(carrito.total);
+    porId("alertaNoDisponible").hidden = !hayProblemas();
+    actualizarBoton();
+  }
+
+  function hayProblemas() {
+    return carrito.items.some(function (it) { return !it.disponible; });
+  }
+
+  // ===== Cambios en el carrito =====
+  function aplicarRespuesta(r, mensajeError) {
+    if (r.ok) {
+      carrito = r.datos;
+      dibujar();
+    } else {
+      aviso("⚠️ " + ((r.datos && r.datos.error) || mensajeError), true);
+    }
+  }
+
+  async function cambiarCantidad(productoId, cantidad) {
+    var r = await api("/api/cliente/carrito/" + productoId, { metodo: "PUT", cuerpo: { cantidad: cantidad } });
+    aplicarRespuesta(r, "No se pudo cambiar la cantidad");
+  }
+
+  porId("lista").addEventListener("click", async function (e) {
+    var boton = e.target.closest("button[data-accion]");
+    if (!boton || boton.disabled) return;
+    var id = Number(boton.dataset.id);
+    try {
+      switch (boton.dataset.accion) {
+        case "mas": await cambiarCantidad(id, Number(boton.dataset.cantidad) + 1); break;
+        case "menos": await cambiarCantidad(id, Number(boton.dataset.cantidad) - 1); break;
+        case "ajustar": await cambiarCantidad(id, Number(boton.dataset.stock)); break;
+        case "quitar":
+          aplicarRespuesta(await api("/api/cliente/carrito/" + id, { metodo: "DELETE" }), "No se pudo quitar el producto");
+          break;
+      }
+    } catch (err) { }
+  });
+
+  porId("btnVaciar").addEventListener("click", async function () {
+    if (!confirm("¿Vaciar todo tu carrito?")) return;
+    try {
+      aplicarRespuesta(await api("/api/cliente/carrito", { metodo: "DELETE" }), "No se pudo vaciar el carrito");
+    } catch (err) { }
+  });
+
+  // ===== QR de demostración (no es un QR real, solo se parece) =====
+  function dibujarQR(destino, semilla) {
+    var n = 25, celda = 6, estado = semilla;
+    function azar() { estado = (estado * 1664525 + 1013904223) % 4294967296; return estado / 4294967296; }
+
+    // Las tres esquinas llevan el cuadrado característico de los QR
+    function esquina(r, c) {
+      var zonas = [[0, 0], [0, n - 7], [n - 7, 0]];
+      for (var i = 0; i < zonas.length; i++) {
+        var dr = r - zonas[i][0], dc = c - zonas[i][1];
+        if (dr >= -1 && dr <= 7 && dc >= -1 && dc <= 7) {
+          if (dr < 0 || dr > 6 || dc < 0 || dc > 6) return 0;
+          var borde = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+          var centro = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+          return (borde || centro) ? 1 : 0;
+        }
+      }
+      return -1;
+    }
+
+    var celdas = "";
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        var e = esquina(r, c);
+        var lleno = e === -1 ? azar() > 0.52 : e === 1;
+        if (lleno) celdas += '<rect x="' + (c * celda) + '" y="' + (r * celda) + '" width="' + celda + '" height="' + celda + '"/>';
+      }
+    }
+    destino.innerHTML = '<svg viewBox="0 0 ' + (n * celda) + ' ' + (n * celda) + '" fill="#1a0b2e" shape-rendering="crispEdges" aria-label="QR de demostración">' + celdas + '</svg>';
+  }
+  dibujarQR(porId("qrYape"), 20261128);
+  dibujarQR(porId("qrPlin"), 91827364);
+
+  // ===== Método de pago =====
+  function actualizarBoton() {
+    var boton = porId("btnComprar");
+    boton.textContent = metodoActual === "CONTRA_ENTREGA" ? "Confirmar pedido" : "Pagar " + dinero(carrito.total);
+    boton.disabled = enProceso || hayProblemas();
+  }
+
+  function seleccionarMetodo(metodo) {
+    metodoActual = metodo;
+    document.querySelectorAll(".metodo").forEach(function (el) {
+      el.classList.toggle("sel", el.querySelector("input").value === metodo);
+    });
+    ["YAPE", "PLIN", "TARJETA", "CONTRA_ENTREGA"].forEach(function (m) {
+      porId("panel-" + m).hidden = m !== metodo;
+    });
+    porId("avisoDemo").hidden = metodo === "CONTRA_ENTREGA";
+    porId("errorPedido").className = "error-form";
+    actualizarBoton();
+  }
+
+  document.querySelectorAll('input[name="metodo"]').forEach(function (radio) {
+    radio.addEventListener("change", function () { seleccionarMetodo(radio.value); });
+  });
+
+  // ===== Tarjeta: formato y marca =====
+  function marcaDe(numero) {
+    if (/^3[47]/.test(numero)) return "AMEX";
+    if (/^4/.test(numero)) return "VISA";
+    if (/^(5[1-5]|2(2[2-9]|[3-6]|7[01]|720))/.test(numero)) return "MASTERCARD";
+    return "";
+  }
+
+  porId("tNumero").addEventListener("input", function () {
+    var digitos = soloDigitos(this.value);
+    var marca = marcaDe(digitos);
+    var largo = marca === "AMEX" ? 15 : 16;
+    digitos = digitos.substring(0, largo);
+
+    var texto;
+    if (marca === "AMEX") {
+      texto = [digitos.substring(0, 4), digitos.substring(4, 10), digitos.substring(10, 15)].filter(Boolean).join(" ");
+    } else {
+      texto = (digitos.match(/.{1,4}/g) || []).join(" ");
+    }
+    this.value = texto;
+
+    var etiqueta = porId("marcaTarjeta");
+    etiqueta.textContent = marca === "AMEX" ? "American Express" : (marca === "MASTERCARD" ? "Mastercard" : (marca === "VISA" ? "Visa" : "Tarjeta"));
+    etiqueta.className = "marca" + (marca ? " detectada" : "");
+    porId("tCvv").maxLength = marca === "AMEX" ? 4 : 3;
+  });
+
+  porId("tVence").addEventListener("input", function () {
+    var digitos = soloDigitos(this.value).substring(0, 4);
+    this.value = digitos.length > 2 ? digitos.substring(0, 2) + "/" + digitos.substring(2) : digitos;
+  });
+
+  porId("tCvv").addEventListener("input", function () { this.value = soloDigitos(this.value); });
+  porId("yapeCelular").addEventListener("input", function () { this.value = soloDigitos(this.value); });
+  porId("yapeCodigo").addEventListener("input", function () { this.value = soloDigitos(this.value); });
+  porId("plinCelular").addEventListener("input", function () { this.value = soloDigitos(this.value); });
+  porId("plinCodigo").addEventListener("input", function () { this.value = soloDigitos(this.value); });
+
+  // ===== Validación del pago (solo en el navegador) =====
+  function validarEntrega() {
+    if (porId("direccion").value.trim().length < 5) return "Escribe tu dirección de entrega";
+    if (!/^[0-9+\-() ]{7,20}$/.test(porId("telefono").value.trim())) return "Escribe un teléfono de contacto válido";
+    return null;
+  }
+
+  function validarCelularYCodigo(idCelular, idCodigo, nombreCodigo) {
+    if (!/^9\d{8}$/.test(porId(idCelular).value)) return "Ingresa un celular de 9 dígitos que empiece con 9";
+    if (!/^\d{6}$/.test(porId(idCodigo).value)) return "El " + nombreCodigo + " tiene 6 dígitos";
+    return null;
+  }
+
+  function validarTarjeta() {
+    var digitos = soloDigitos(porId("tNumero").value);
+    var esAmex = marcaDe(digitos) === "AMEX";
+    if (digitos.length !== (esAmex ? 15 : 16)) return "El número de tarjeta debe tener " + (esAmex ? 15 : 16) + " dígitos";
+
+    if (!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]{3,60}$/.test(porId("tNombre").value.trim())) return "Escribe el nombre del titular como figura en la tarjeta";
+
+    var vence = porId("tVence").value;
+    var m = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(vence);
+    if (!m) return "El vencimiento debe tener el formato MM/AA";
+    var hoy = new Date();
+    var anio = 2000 + Number(m[2]);
+    var mes = Number(m[1]);
+    if (anio < hoy.getFullYear() || (anio === hoy.getFullYear() && mes < hoy.getMonth() + 1)) return "La tarjeta está vencida";
+
+    if (porId("tCvv").value.length !== (esAmex ? 4 : 3)) return "El CVV debe tener " + (esAmex ? 4 : 3) + " dígitos";
+    return null;
+  }
+
+  function validarPago() {
+    if (metodoActual === "YAPE") return validarCelularYCodigo("yapeCelular", "yapeCodigo", "código de aprobación");
+    if (metodoActual === "PLIN") return validarCelularYCodigo("plinCelular", "plinCodigo", "número de operación");
+    if (metodoActual === "TARJETA") return validarTarjeta();
+    return null;
+  }
+
+  // De todo el pago, al servidor solo viajan los últimos 4 dígitos
+  function ultimosDigitos() {
+    if (metodoActual === "TARJETA") return soloDigitos(porId("tNumero").value).slice(-4);
+    if (metodoActual === "YAPE") return porId("yapeCelular").value.slice(-4);
+    if (metodoActual === "PLIN") return porId("plinCelular").value.slice(-4);
+    return null;
+  }
+
+  // Los datos sensibles se borran del formulario apenas se usan
+  function limpiarDatosDePago() {
+    ["tNumero", "tNombre", "tVence", "tCvv", "yapeCelular", "yapeCodigo", "plinCelular", "plinCodigo"].forEach(function (id) {
+      porId(id).value = "";
+    });
+  }
+
+  // ===== Confirmar el pedido y el pago =====
+  function mostrarError(texto) {
+    var caja = porId("errorPedido");
+    caja.textContent = texto;
+    caja.className = "error-form ver";
+  }
+
+  function mostrarProcesando(visible, titulo, texto) {
+    porId("procesando").classList.toggle("ver", visible);
+    if (titulo) porId("procesandoTitulo").textContent = titulo;
+    if (texto) porId("procesandoTexto").textContent = texto;
+  }
+
+  porId("formPedido").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    if (enProceso || hayProblemas()) return;
+    porId("errorPedido").className = "error-form";
+
+    var problema = validarEntrega() || validarPago();
+    if (problema) { mostrarError(problema); return; }
+
+    var cuerpo = {
+      direccionEnvio: porId("direccion").value.trim(),
+      telefono: porId("telefono").value.trim(),
+      metodoPago: metodoActual,
+      ultimosDigitos: ultimosDigitos()
+    };
+    var enLinea = metodoActual !== "CONTRA_ENTREGA";
+
+    enProceso = true;
+    actualizarBoton();
+    try {
+      // Pasos de la simulación del pago
+      if (enLinea) {
+        mostrarProcesando(true, "Procesando tu pago...", "Verificando tus datos");
+        await espera(900);
+        porId("procesandoTexto").textContent = metodoActual === "TARJETA" ? "Contactando con tu banco" : "Confirmando con " + NOMBRES_METODO[metodoActual];
+        await espera(1100);
+        porId("procesandoTexto").textContent = "Registrando tu pedido";
+      } else {
+        mostrarProcesando(true, "Registrando tu pedido...", "Un momento");
+      }
+
+      var r = await api("/api/cliente/pedidos", { metodo: "POST", cuerpo: cuerpo });
+      mostrarProcesando(false);
+
+      if (r.ok) {
+        limpiarDatosDePago();
+        mostrarComprobante(r.datos);
+        return;
+      }
+
+      mostrarError((r.datos && r.datos.error) || "No se pudo realizar el pedido");
+      // Si falló por stock, se actualiza el carrito para mostrar qué cambió
+      var actualizado = await api("/api/cliente/carrito");
+      if (actualizado.ok) { carrito = actualizado.datos; dibujar(); }
+    } catch (err) {
+      mostrarProcesando(false);
+      if (err.message !== "Sin sesión" && err.message !== "Sin permiso") mostrarError("No se pudo conectar con el servidor");
+    } finally {
+      enProceso = false;
+      actualizarBoton();
+    }
+  });
+
+  // ===== Comprobante =====
+  function descripcionPago(p) {
+    if (p.metodoPago === "TARJETA") return "Tarjeta terminada en " + p.ultimosDigitos;
+    if (p.metodoPago === "YAPE") return "Yape (celular ••••" + p.ultimosDigitos + ")";
+    if (p.metodoPago === "PLIN") return "Plin (celular ••••" + p.ultimosDigitos + ")";
+    return "Pago contra entrega";
+  }
+
+  function mostrarComprobante(p) {
+    var pagado = p.estadoPago === "PAGADO";
+    porId("conCarrito").hidden = true;
+    porId("vacio").hidden = true;
+    porId("exito").hidden = false;
+    porId("exitoIcono").textContent = pagado ? "✅" : "📦";
+    porId("exitoTitulo").textContent = pagado ? "¡Pago aprobado!" : "¡Pedido registrado!";
+    porId("exitoTexto").textContent = pagado
+      ? "Gracias por tu compra. Ya estamos preparando tu pedido."
+      : "Pagarás en efectivo al recibir tu pedido.";
+
+    var filas = [
+      ["Pedido", "#" + p.id],
+      ["Total", dinero(p.total)],
+      ["Método de pago", descripcionPago(p)],
+      ["Estado del pago", '<span class="' + (pagado ? "pagado" : "pendiente") + '">' + (pagado ? "Pagado" : "Pendiente de pago") + '</span>']
+    ];
+    if (p.codigoOperacion) filas.push(["N.º de operación", esc(p.codigoOperacion)]);
+    filas.push(["Entrega en", esc(p.direccionEnvio)]);
+
+    porId("comprobante").innerHTML = filas.map(function (f) {
+      return '<div><span>' + f[0] + '</span><b>' + (f[0] === "Estado del pago" || f[0] === "N.º de operación" || f[0] === "Entrega en" ? f[1] : esc(f[1])) + '</b></div>';
+    }).join("");
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // ===== Inicio =====
+  async function iniciar() {
+    seleccionarMetodo("YAPE");
+    try {
+      var r = await api("/api/cliente/carrito");
+      if (r.ok) { carrito = r.datos; dibujar(); }
+    } catch (err) { }
+  }
+  iniciar();
+  // ===== Lógica de Envío Gratis, Recojo en tienda y Sugerencias =====
+  function actualizarExtrasCheckout() {
+    var total = Number(carrito.total || 0);
+    var metaEnvio = 200;
+    var pct = Math.min(100, Math.round((total / metaEnvio) * 100));
+    var barra = porId("barraEnvio");
+    var texto = porId("textoEnvio");
+    var pctEl = porId("pctEnvio");
+    var resEnvio = porId("resEnvio");
+
+    if (barra) barra.style.width = pct + "%";
+    if (pctEl) pctEl.textContent = pct + "%";
+
+    if (total >= metaEnvio) {
+      if (texto) texto.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px"><path d="M20 6L9 17l-5-5"/></svg><b>Envío GRATIS desbloqueado</b>';
+      if (resEnvio) { resEnvio.textContent = "GRATIS"; resEnvio.style.color = "var(--ok)"; }
+    } else {
+      var falta = (metaEnvio - total).toFixed(2);
+      if (texto) texto.innerHTML = 'Agrega <b>S/ ' + falta + '</b> más para envío gratis';
+      if (resEnvio) { resEnvio.textContent = "S/ 10.00 (o gratis +S/ 200)"; resEnvio.style.color = "var(--muted)"; }
+    }
+  }
+
+  if (porId("btnDelivery") && porId("btnRecojo")) {
+    porId("btnDelivery").onclick = function () {
+      porId("btnDelivery").classList.add("activo");
+      porId("btnRecojo").classList.remove("activo");
+      if (porId("direccion").value.indexOf("Recojo en tienda") === 0) porId("direccion").value = "";
+      porId("direccion").placeholder = "Calle, número, distrito, ciudad";
+    };
+    porId("btnRecojo").onclick = function () {
+      porId("btnRecojo").classList.add("activo");
+      porId("btnDelivery").classList.remove("activo");
+      porId("direccion").value = "Recojo en tienda GamerZone - Arequipa Centro";
+    };
+  }
+
+  async function cargarSugerenciasCarrito() {
+    try {
+      var r = await fetch("/api/public/productos");
+      if (!r.ok) return;
+      var todos = await r.json();
+      var enCarritoIds = (carrito.items || []).map(function (i) { return i.productoId; });
+      var candidatos = todos.filter(function (p) {
+        return (p.stock || 0) > 0 && enCarritoIds.indexOf(p.id) === -1;
+      }).slice(0, 3);
+
+      var bloque = porId("bloqueSugerencias");
+      var grid = porId("gridSugerencias");
+      if (!bloque || !grid) return;
+
+      if (!candidatos.length) {
+        bloque.hidden = true;
+        return;
+      }
+      bloque.hidden = false;
+      grid.innerHTML = candidatos.map(function (p) {
+        var img = p.imagenUrl ? '<img src="' + esc(p.imagenUrl) + '" alt="' + esc(p.nombre) + '">' : '';
+        return '<div class="sug-card">' +
+          img +
+          '<b title="' + esc(p.nombre) + '">' + esc(p.nombre) + '</b>' +
+          '<span>' + dinero(p.precio) + '</span>' +
+          '<button type="button" onclick="agregarSugerido(' + p.id + ')">+ Agregar al carrito</button>' +
+        '</div>';
+      }).join("");
+    } catch (e) { }
+  }
+
+  async function agregarSugerido(productoId) {
+    try {
+      var res = await api("/api/cliente/carrito", {
+        metodo: "POST",
+        cuerpo: { productoId: productoId, cantidad: 1 }
+      });
+      if (res.ok) {
+        if (res.datos) carrito = res.datos;
+        if (typeof dibujar === "function") dibujar();
+        actualizarExtrasCheckout();
+        cargarSugerenciasCarrito();
+        aviso("Producto agregado al carrito");
+      }
+    } catch (e) { }
+  }
+
+  // Observar cambios en #resTotal para mantener sincronizada la barra de envío y sugerencias
+  var obsTotal = new MutationObserver(function () {
+    actualizarExtrasCheckout();
+    cargarSugerenciasCarrito();
+  });
+  if (porId("resTotal")) {
+    obsTotal.observe(porId("resTotal"), { childList: true, characterData: true, subtree: true });
+  }
+    var cuponActivo = null;
+  var CUPONES_VALIDOS = {
+    "GAMER10": { tipo: "PCT", valor: 10, desc: "10% de descuento aplicado" },
+    "SETUP50": { tipo: "FIJO", valor: 50, min: 500, desc: "S/ 50.00 de ahorro en compras +S/ 500" },
+    "AREQUIPA": { tipo: "ENVIO", valor: 0, desc: "Envío gratuito en Arequipa desbloqueado" }
+  };
+
+  function recalcularConCupon() {
+    var subtotal = Number(carrito.total || 0);
+    var descuento = 0;
+    var filaDesc = porId("filaDescuentoCupon");
+    var lblNombre = porId("nombreCuponActivo");
+    var lblMonto = porId("montoDescuentoCupon");
+    var resTotal = porId("resTotal");
+    var resEnvio = porId("resEnvio");
+    var textoEnvio = porId("textoEnvio");
+
+    if (cuponActivo && CUPONES_VALIDOS[cuponActivo]) {
+      var c = CUPONES_VALIDOS[cuponActivo];
+      if (c.tipo === "PCT") {
+        descuento = +(subtotal * (c.valor / 100)).toFixed(2);
+      } else if (c.tipo === "FIJO" && subtotal >= (c.min || 0)) {
+        descuento = c.valor;
+      } else if (c.tipo === "ENVIO") {
+        if (resEnvio) { resEnvio.textContent = "GRATIS (Cupón)"; resEnvio.style.color = "var(--ok)"; }
+        if (textoEnvio) textoEnvio.innerHTML = "<b>Envío GRATIS aplicado por cupón</b>";
+      }
+    }
+
+    if (descuento > 0 && filaDesc && lblNombre && lblMonto) {
+      filaDesc.hidden = false;
+      lblNombre.textContent = cuponActivo;
+      lblMonto.textContent = "- " + dinero(descuento);
+    } else if (filaDesc) {
+      filaDesc.hidden = true;
+    }
+
+    var totalFinal = Math.max(0, subtotal - descuento);
+    if (resTotal && resTotal.dataset.ajustando !== "1") {
+      resTotal.dataset.ajustando = "1";
+      resTotal.textContent = dinero(totalFinal);
+      if (porId("montoYape")) porId("montoYape").textContent = dinero(totalFinal);
+      if (porId("montoPlin")) porId("montoPlin").textContent = dinero(totalFinal);
+      if (porId("montoEfectivo")) porId("montoEfectivo").textContent = dinero(totalFinal);
+      setTimeout(function () { resTotal.dataset.ajustando = "0"; }, 50);
+    }
+  }
+
+  if (porId("btnAplicarCupon")) {
+    porId("btnAplicarCupon").onclick = function () {
+      var cod = (porId("inputCupon").value || "").trim().toUpperCase();
+      var msg = porId("msgCupon");
+      if (!cod) {
+        cuponActivo = null;
+        msg.textContent = "";
+        recalcularConCupon();
+        return;
+      }
+      var info = CUPONES_VALIDOS[cod];
+      if (!info) {
+        cuponActivo = null;
+        msg.style.color = "#ff9aa6";
+        msg.textContent = "Cupón no válido. Prueba con GAMER10, SETUP50 o AREQUIPA.";
+        recalcularConCupon();
+        return;
+      }
+      if (info.min && Number(carrito.total || 0) < info.min) {
+        cuponActivo = null;
+        msg.style.color = "#ff9aa6";
+        msg.textContent = "Este cupón requiere una compra mínima de S/ " + info.min.toFixed(2) + ".";
+        recalcularConCupon();
+        return;
+      }
+      cuponActivo = cod;
+      msg.style.color = "var(--ok)";
+      msg.textContent = info.desc;
+      recalcularConCupon();
+    };
+  }
+
+  setTimeout(function () { actualizarExtrasCheckout(); cargarSugerenciasCarrito(); recalcularConCupon(); }, 400);
+</script>
+</body>
+</html>

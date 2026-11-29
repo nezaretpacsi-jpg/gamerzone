@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crear cuenta | GamerZone</title>
+<style>
+  :root {
+    --bg: #0b0b14;
+    --card: #15152a;
+    --line: #26264a;
+    --text: #eef0ff;
+    --muted: #9a9cc4;
+    --blue: #00b3ff;
+    --purple: #8a3ffc;
+    --grad: linear-gradient(135deg, var(--blue), var(--purple));
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(0, 179, 255, .22), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(138, 63, 252, .28), transparent 45%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+  }
+  a { color: inherit; text-decoration: none; }
+  .caja { width: min(420px, 100%); animation: entrar .6s ease; }
+  @keyframes entrar { from { opacity: 0; transform: translateY(25px); } to { opacity: 1; transform: none; } }
+  .logo { display: block; text-align: center; font-size: 1.9rem; font-weight: 800; letter-spacing: 1px; margin-bottom: 22px; }
+  .logo span {
+    background: var(--grad);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .tarjeta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 34px 30px; box-shadow: 0 20px 60px rgba(138, 63, 252, .22);
+  }
+  h1 { font-size: 1.5rem; margin-bottom: 6px; }
+  .sub { color: var(--muted); margin-bottom: 24px; font-size: .95rem; }
+  label { display: block; font-size: .9rem; margin-bottom: 6px; color: var(--muted); }
+  input {
+    width: 100%; padding: 12px 16px; margin-bottom: 18px;
+    background: #0f0f20; color: var(--text);
+    border: 1px solid var(--line); border-radius: 12px; outline: none; font-size: 1rem;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(0, 179, 255, .2); }
+  button {
+    width: 100%; padding: 13px; border: none; border-radius: 30px; cursor: pointer;
+    background: var(--grad); color: #fff; font-size: 1rem; font-weight: 700;
+    box-shadow: 0 6px 20px rgba(138, 63, 252, .35);
+    transition: transform .2s, opacity .2s;
+  }
+  button:hover { transform: translateY(-2px); }
+  button:disabled { opacity: .6; cursor: wait; transform: none; }
+  #mensaje { display: none; padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; font-size: .92rem; }
+  #mensaje.error { display: block; background: rgba(255, 70, 90, .12); border: 1px solid #ff465a; color: #ff9aa6; }
+  #mensaje.ok { display: block; background: rgba(0, 220, 150, .12); border: 1px solid #00dc96; color: #7dffd2; }
+  .pie { text-align: center; margin-top: 20px; color: var(--muted); font-size: .92rem; }
+  .pie a { color: var(--blue); font-weight: 600; }
+  .pie a:hover { text-decoration: underline; }
+  .volver { display: block; text-align: center; margin-top: 14px; color: var(--muted); font-size: .88rem; }
+  .volver:hover { color: var(--text); }
+</style>
+</head>
+<body>
+
+<div class="caja">
+  <a href="/index.html" class="logo">GAMER<span>ZONE</span></a>
+  <div class="tarjeta">
+    <h1>Crear cuenta</h1>
+    <p class="sub">Regístrate para comprar y seguir tus pedidos.</p>
+
+    <div id="mensaje"></div>
+
+    <form id="formRegistro">
+      <label for="nombre">Nombre completo</label>
+      <input type="text" id="nombre" placeholder="Tu nombre" required maxlength="100" autocomplete="name">
+
+      <label for="email">Correo electrónico</label>
+      <input type="email" id="email" placeholder="tucorreo@ejemplo.com" required maxlength="150" autocomplete="email">
+
+      <label for="password">Contraseña (mínimo 8 caracteres)</label>
+      <input type="password" id="password" placeholder="Crea una contraseña" required minlength="8" maxlength="60" autocomplete="new-password">
+
+      <label for="confirmar">Repite la contraseña</label>
+      <input type="password" id="confirmar" placeholder="Repite la contraseña" required minlength="8" maxlength="60" autocomplete="new-password">
+
+      <button type="submit" id="boton">Crear cuenta</button>
+    </form>
+
+    <p class="pie">¿Ya tienes cuenta? <a href="/cliente/login.html">Inicia sesión</a></p>
+  </div>
+  <a href="/index.html" class="volver">← Volver a la tienda</a>
+</div>
+
+<script>
+  var formulario = document.getElementById("formRegistro");
+  var boton = document.getElementById("boton");
+  var caja = document.getElementById("mensaje");
+
+  function mostrar(texto, tipo) {
+    caja.textContent = texto;
+    caja.className = tipo;
+  }
+
+  formulario.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    mostrar("", "");
+
+    var password = document.getElementById("password").value;
+    if (password !== document.getElementById("confirmar").value) {
+      mostrar("Las contraseñas no coinciden", "error");
+      return;
+    }
+
+    boton.disabled = true;
+    try {
+      var respuesta = await fetch("/api/auth/registro", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nombre: document.getElementById("nombre").value.trim(),
+          email: document.getElementById("email").value.trim(),
+          password: password
+        })
+      });
+      var json = await respuesta.json();
+
+      if (respuesta.ok) {
+        mostrar("¡Cuenta creada! Te llevamos al inicio de sesión...", "ok");
+        setTimeout(function () { window.location.href = "/cliente/login.html"; }, 1500);
+        return;
+      }
+      mostrar(json.error || "No se pudo crear la cuenta", "error");
+    } catch (err) {
+      mostrar("No se pudo conectar con el servidor", "error");
+    }
+    boton.disabled = false;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis pedidos | GamerZone</title>
+<style>
+  :root {
+    --bg: #0b0b14;
+    --card: #15152a;
+    --line: #26264a;
+    --text: #eef0ff;
+    --muted: #9a9cc4;
+    --blue: #00b3ff;
+    --purple: #8a3ffc;
+    --grad: linear-gradient(135deg, var(--blue), var(--purple));
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background:
+      radial-gradient(circle at 10% 0%, rgba(0, 179, 255, .14), transparent 40%),
+      radial-gradient(circle at 90% 100%, rgba(138, 63, 252, .18), transparent 40%),
+      var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    min-height: 100vh;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; border: none; }
+  .container { width: min(900px, 92%); margin: 0 auto; }
+  .container.ancho { width: min(1100px, 92%); }
+
+  /* ===== Cabecera ===== */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11, 11, 20, 0.88); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav { display: flex; align-items: center; gap: 20px; padding: 14px 0; }
+  .logo { font-size: 1.6rem; font-weight: 800; letter-spacing: 1px; }
+  .logo span {
+    background: var(--grad); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .nav-links { display: flex; gap: 20px; margin-left: 10px; }
+  .nav-links a { color: var(--muted); font-weight: 500; transition: color .2s; }
+  .nav-links a:hover, .nav-links a.actual { color: var(--text); }
+  .nav .espacio { flex: 1; }
+  .btn-salir {
+    background: transparent; color: var(--text); border: 1px solid var(--line);
+    padding: 9px 18px; border-radius: 30px; font-weight: 600; transition: border-color .2s;
+  }
+  .btn-salir:hover { border-color: var(--blue); }
+
+  /* ===== Página ===== */
+  main { padding: 36px 0 60px; }
+  h1 { font-size: 1.9rem; margin-bottom: 24px; }
+  h1::after {
+    content: ""; display: block; width: 60px; height: 4px; margin-top: 8px;
+    background: var(--grad); border-radius: 4px;
+  }
+
+  /* ===== Pedidos ===== */
+  .pedido {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    padding: 20px; margin-bottom: 18px; transition: border-color .25s, box-shadow .25s;
+  }
+  .pedido:hover { border-color: var(--purple); box-shadow: 0 10px 30px rgba(138, 63, 252, .15); }
+  .pedido-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+  .pedido-cab h2 { font-size: 1.15rem; }
+  .fecha { color: var(--muted); font-size: .88rem; margin-top: 2px; }
+  .total-pedido { font-size: 1.4rem; font-weight: 800; text-align: right; }
+  .total-pedido small { display: block; color: var(--muted); font-size: .78rem; font-weight: 400; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .estado {
+    display: inline-block; padding: 4px 14px; border-radius: 20px; font-size: .8rem; font-weight: 700;
+  }
+  .estado.PENDIENTE { background: rgba(255, 184, 77, .14); color: #ffb84d; border: 1px solid #ffb84d; }
+  .estado.CONFIRMADO { background: rgba(0, 179, 255, .14); color: var(--blue); border: 1px solid var(--blue); }
+  .estado.ENVIADO { background: rgba(138, 63, 252, .16); color: #c9a8ff; border: 1px solid var(--purple); }
+  .estado.ENTREGADO { background: rgba(0, 220, 150, .14); color: #00dc96; border: 1px solid #00dc96; }
+  .estado.CANCELADO { background: rgba(255, 70, 90, .12); color: #ff9aa6; border: 1px solid #ff465a; }
+  .pago.PAGADO { background: rgba(0, 220, 150, .12); color: #00dc96; border: 1px solid #00dc96; }
+  .pago.PENDIENTE { background: rgba(255, 184, 77, .12); color: #ffb84d; border: 1px solid #ffb84d; }
+  .pago.REEMBOLSADO { background: rgba(0, 179, 255, .12); color: var(--blue); border: 1px solid var(--blue); }
+  .entrega { margin-top: 12px; color: var(--muted); font-size: .9rem; }
+  .entrega b { color: var(--text); }
+  .pago-info { margin-top: 6px; color: var(--muted); font-size: .9rem; }
+  .pago-info b { color: var(--text); }
+  details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+  summary { cursor: pointer; color: var(--blue); font-weight: 600; font-size: .92rem; }
+  .linea {
+    display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: center;
+    padding: 12px 0; border-bottom: 1px solid var(--line);
+  }
+  .linea:last-child { border-bottom: none; }
+  .mini {
+    width: 52px; height: 52px; border-radius: 10px; overflow: hidden; background: #0f0f20;
+    display: grid; place-items: center; font-size: 1.5rem; border: 1px solid var(--line);
+  }
+  .mini img { width: 100%; height: 100%; object-fit: cover; }
+  .linea .nombre b { display: block; font-size: .95rem; }
+  .linea .nombre span { color: var(--muted); font-size: .85rem; }
+  .linea .sub { font-weight: 700; white-space: nowrap; }
+
+  /* ===== Sin pedidos ===== */
+  .estado-central {
+    text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 50px 24px; max-width: 560px; margin: 20px auto;
+  }
+  .estado-central .grande { font-size: 4rem; margin-bottom: 10px; }
+  .estado-central h2 { margin-bottom: 8px; }
+  .estado-central p { color: var(--muted); margin-bottom: 22px; }
+  .btn {
+    display: inline-block; padding: 12px 22px; border-radius: 30px; font-weight: 700; color: #fff;
+    background: var(--grad); box-shadow: 0 6px 20px rgba(138, 63, 252, .3); transition: transform .2s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+
+  @media (max-width: 620px) {
+    .nav-links { display: none; }
+    .total-pedido { text-align: left; }
+  }
+  .pedido-acciones {
+    margin-top: 14px;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .btn-boleta {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 15px;
+    border-radius: 10px;
+    background: rgba(0, 179, 255, 0.12);
+    border: 1px solid rgba(0, 179, 255, 0.35);
+    color: #eef0ff;
+    font-size: .84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+  }
+  .btn-boleta:hover {
+    background: var(--grad);
+    border-color: transparent;
+    color: #fff;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container ancho nav">
+    <a href="/index.html" class="logo">GAMER<span>ZONE</span></a>
+    <nav class="nav-links">
+      <a href="/index.html">Tienda</a>
+      <a href="/cliente/carrito.html">Mi carrito</a>
+      <a href="/cliente/pedidos.html" class="actual">Mis pedidos</a>
+    </nav>
+    <div class="espacio"></div>
+    <button class="btn-salir" id="btnSalir">Cerrar sesión</button>
+  </div>
+</header>
+
+<main class="container">
+  <h1>Mis pedidos</h1>
+  <div id="contenido"><p style="color:var(--muted)">Cargando tus pedidos...</p></div>
+</main>
+
+<script>
+  var ETIQUETAS = {
+    PENDIENTE: "Pendiente",
+    CONFIRMADO: "Confirmado",
+    ENVIADO: "Enviado",
+    ENTREGADO: "Entregado",
+    CANCELADO: "Cancelado"
+  };
+  var ETIQUETAS_PAGO = {
+    PAGADO: "Pagado",
+    PENDIENTE: "Pago pendiente",
+    REEMBOLSADO: "Pago reembolsado"
+  };
+
+  function esc(texto) {
+    return String(texto == null ? "" : texto)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function dinero(n) { return "S/ " + Number(n).toFixed(2); }
+  function rutaSegura(ruta) { return ruta && ruta.indexOf("/uploads/") === 0 ? ruta : null; }
+
+  // La fecha llega como "2026-11-15T20:41:12.123456"; se recorta a segundos para que todos los navegadores la lean
+  function formatearFecha(texto) {
+    var fecha = new Date(String(texto).substring(0, 19));
+    if (isNaN(fecha.getTime())) return texto;
+    return fecha.toLocaleString("es-PE", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function descripcionPago(p) {
+    if (p.metodoPago === "TARJETA") return "Tarjeta terminada en " + p.ultimosDigitos;
+    if (p.metodoPago === "YAPE") return "Yape (celular ••••" + p.ultimosDigitos + ")";
+    if (p.metodoPago === "PLIN") return "Plin (celular ••••" + p.ultimosDigitos + ")";
+    if (p.metodoPago === "CONTRA_ENTREGA") return "Pago contra entrega";
+    return null; // pedidos antiguos, hechos antes de existir los métodos de pago
+  }
+
+  document.getElementById("btnSalir").addEventListener("click", async function () {
+    try { await fetch("/logout", { method: "POST" }); } catch (e) { }
+    window.location.href = "/index.html";
+  });
+
+    var LISTA_PEDIDOS = [];
+
+  var SVG_BOX = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
+  var SVG_PIN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+  var SVG_PHONE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin:0 4px 0 6px"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>';
+  var SVG_CARD = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>';
+  var SVG_DOC = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
+
+  function dibujarPedido(p) {
+    var lineas = p.lineas.map(function (l) {
+      var imagen = rutaSegura(l.imagenUrl);
+      return '<div class="linea">' +
+        '<div class="mini">' + (imagen ? '<img src="' + esc(imagen) + '" alt="">' : SVG_BOX) + '</div>' +
+        '<div class="nombre"><b>' + esc(l.nombre) + '</b><span>' + l.cantidad + ' × ' + dinero(l.precioUnitario) + '</span></div>' +
+        '<div class="sub">' + dinero(l.subtotal) + '</div>' +
+      '</div>';
+    }).join("");
+
+    var pago = descripcionPago(p);
+    var chipPago = p.estadoPago
+      ? '<span class="estado pago ' + esc(p.estadoPago) + '">' + esc(ETIQUETAS_PAGO[p.estadoPago] || p.estadoPago) + '</span>'
+      : '';
+    var infoPago = pago
+      ? '<div class="pago-info">' + SVG_CARD + '<b>' + esc(pago) + '</b>' + (p.codigoOperacion ? ' · Operación ' + esc(p.codigoOperacion) : '') + '</div>'
+      : '';
+
+    return '<article class="pedido">' +
+      '<div class="pedido-cab">' +
+        '<div>' +
+          '<h2>Pedido #' + p.id + '</h2>' +
+          '<div class="fecha">' + esc(formatearFecha(p.fecha)) + '</div>' +
+          '<div class="chips">' +
+            '<span class="estado ' + esc(p.estado) + '">' + esc(ETIQUETAS[p.estado] || p.estado) + '</span>' +
+            chipPago +
+          '</div>' +
+        '</div>' +
+        '<div class="total-pedido">' + dinero(p.total) + '<small>' + p.totalUnidades + ' unidad(es)</small></div>' +
+      '</div>' +
+      '<div class="entrega">' + SVG_PIN + '<b>' + esc(p.direccionEnvio) + '</b> · ' + SVG_PHONE + esc(p.telefono) + '</div>' +
+      infoPago +
+      '<details><summary>Ver productos (' + p.lineas.length + ')</summary>' + lineas + '</details>' +
+      '<div class="pedido-acciones">' +
+        '<button type="button" class="btn-boleta" onclick="imprimirBoleta(' + p.id + ')">' + SVG_DOC + ' Ver / Imprimir Comprobante</button>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function imprimirBoleta(id) {
+    var p = LISTA_PEDIDOS.find(function (x) { return x.id === id; });
+    if (!p) return;
+
+    var filas = p.lineas.map(function (l) {
+      return '<tr>' +
+        '<td style="padding:10px;border-bottom:1px solid #e2e8f0">' + esc(l.nombre) + '</td>' +
+        '<td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center">' + l.cantidad + '</td>' +
+        '<td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:right">' + dinero(l.precioUnitario) + '</td>' +
+        '<td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700">' + dinero(l.subtotal) + '</td>' +
+      '</tr>';
+    }).join("");
+
+    var pagoTxt = descripcionPago(p) || "Registrado en tienda";
+    var numSerie = "B001-" + String(p.id).padStart(6, "0");
+
+    var win = window.open("", "_blank", "width=820,height=780");
+    if (!win) { alert("Permite las ventanas emergentes para ver tu comprobante."); return; }
+
+    win.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">' +
+      '<title>Comprobante ' + numSerie + ' - GamerZone</title>' +
+      '<style>' +
+        'body{font-family:Segoe UI,Arial,sans-serif;color:#0f172a;margin:0;padding:32px;background:#f8fafc}' +
+        '.hoja{max-width:700px;margin:0 auto;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:32px;box-shadow:0 10px 30px rgba(0,0,0,.06)}' +
+        '.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f172a;padding-bottom:18px;margin-bottom:20px}' +
+        '.marca{font-size:24px;font-weight:900;letter-spacing:1px}.marca span{color:#0284c7}' +
+        '.recuadro{border:2px solid #0f172a;border-radius:8px;padding:10px 16px;text-align:center}' +
+        '.grid-info{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:#f1f5f9;padding:14px;border-radius:8px;margin-bottom:22px;font-size:13px}' +
+        'table{width:100%;border-collapse:collapse;font-size:13.5px}' +
+        'th{background:#0f172a;color:#fff;padding:10px;text-align:left}' +
+        '.totales{margin-top:18px;text-align:right;font-size:15px}' +
+        '.totales .gran{font-size:20px;font-weight:800;color:#0284c7;margin-top:6px}' +
+        '.pie{margin-top:28px;padding-top:14px;border-top:1px dashed #cbd5e1;font-size:12px;color:#64748b;display:flex;justify-content:space-between;align-items:center}' +
+        '.btn-print{background:#0284c7;color:#fff;border:none;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer}' +
+        '@media print{.no-print{display:none}body{background:#fff;padding:0}.hoja{border:none;box-shadow:none}}' +
+      '</style></head><body><div class="hoja">' +
+      '<div class="top">' +
+        '<div><div class="marca">GAMER<span>ZONE</span></div><div style="font-size:12.5px;color:#475569;margin-top:4px">Hardware y Periféricos Gaming · Arequipa, Perú<br>contacto@gamerzone.com · +51 999 999 999</div></div>' +
+        '<div class="recuadro"><div style="font-size:11px;font-weight:700;color:#475569">R.U.C. 20609845120</div><div style="font-weight:800;font-size:14px;margin:3px 0">BOLETA ELECTRÓNICA</div><div style="font-family:monospace;font-size:14px">' + numSerie + '</div></div>' +
+      '</div>' +
+      '<div class="grid-info">' +
+        '<div><b>Fecha de emisión:</b><br>' + esc(formatearFecha(p.fecha)) + '<br><br><b>Entrega / Dirección:</b><br>' + esc(p.direccionEnvio) + '</div>' +
+        '<div><b>Teléfono de contacto:</b><br>' + esc(p.telefono) + '<br><br><b>Método de pago:</b><br>' + esc(pagoTxt) + (p.codigoOperacion ? ' (Op. ' + esc(p.codigoOperacion) + ')' : '') + '</div>' +
+      '</div>' +
+      '<table><thead><tr><th>Descripción del producto</th><th style="text-align:center">Cant.</th><th style="text-align:right">P. Unit.</th><th style="text-align:right">Subtotal</th></tr></thead><tbody>' + filas + '</tbody></table>' +
+      '<div class="totales">' +
+        '<div>Envío: <b>GRATIS</b></div>' +
+        '<div class="gran">TOTAL PAGADO: ' + dinero(p.total) + '</div>' +
+      '</div>' +
+      '<div class="pie">' +
+        '<span>Estado actual del pedido: <b>' + esc(ETIQUETAS[p.estado] || p.estado) + '</b> · Garantía oficial GamerZone</span>' +
+        '<button class="btn-print no-print" onclick="window.print()">Imprimir / Guardar PDF</button>' +
+      '</div>' +
+      '</div></body></html>');
+    win.document.close();
+  }
+
+  async function cargar() {
+    var contenido = document.getElementById("contenido");
+    try {
+      var respuesta = await fetch("/api/cliente/pedidos");
+      if (respuesta.status === 401) { window.location.href = "/cliente/login.html"; return; }
+      if (respuesta.status === 403) { window.location.href = "/index.html"; return; }
+      if (!respuesta.ok) throw new Error("error");
+      var pedidos = await respuesta.json();
+      LISTA_PEDIDOS = pedidos;
+
+      if (pedidos.length === 0) {
+        contenido.innerHTML = '<div class="estado-central">' +
+          '<div class="grande">' + SVG_BOX + '</div>' +
+          '<h2>Aún no tienes pedidos</h2>' +
+          '<p>Cuando realices una compra, aparecerá aquí con su estado.</p>' +
+          '<a href="/index.html" class="btn">Ir a la tienda</a>' +
+        '</div>';
+        return;
+      }
+      contenido.innerHTML = pedidos.map(dibujarPedido).join("");
+    } catch (e) {
+      contenido.innerHTML = '<p style="color:#ff9aa6">No se pudieron cargar tus pedidos. Intenta de nuevo más tarde.</p>';
+    }
+  }
+  cargar();
+</script>
+</body>
+</html>
