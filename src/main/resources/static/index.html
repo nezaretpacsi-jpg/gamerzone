@@ -1,4 +1,4 @@
-?<!DOCTYPE html>
+﻿?<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -614,6 +614,26 @@
       padding: 12px 14px;
     }
   }
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+  header, nav, .navbar, .nav-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .categorias, .destacados, .catalogo-grid, .productos-grid, [class*="grid"] {
+    grid-template-columns: 1fr !important;
+    gap: 14px;
+  }
+}
 </style>
 </head>
 <body>
@@ -1596,5 +1616,6 @@
 </script>
 </body>
 </html>
+
 
 
