@@ -301,6 +301,14 @@
   .btn-cupon:hover { background: var(--grad); border-color: transparent; }
   .cupon-msg { font-size: .8rem; margin-top: 6px; min-height: 16px; }
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<style>
+  #mapaEntrega { width: 100%; height: 220px; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); margin-top: 8px; z-index: 1; }
+  .sugerencias-mapa { margin-top: 4px; border-radius: 8px; background: #13182b; border: 1px solid rgba(56,189,248,.35); max-height: 150px; overflow-y: auto; display: none; }
+  .sugerencias-mapa div { padding: 7px 10px; font-size: 12px; color: #e2e8f0; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .sugerencias-mapa div:hover { background: rgba(56,189,248,.18); }
+</style>
 </head>
 <body>
 
@@ -365,12 +373,18 @@
         <input type="text" id="direccion" maxlength="180" placeholder="Calle, número, distrito, ciudad" autocomplete="street-address">
         <div id="bloqueMaps" style="margin-top:8px;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.03);">
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:6px;">
-            <span style="font-size:12px;color:#b8c1ec;font-weight:600;">Ubicación exacta (Google Maps)</span>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" id="btnGpsMaps" style="padding:5px 10px;font-size:12px;border-radius:7px;border:1px solid #38bdf8;background:rgba(56,189,248,.14);color:#e0f2fe;cursor:pointer;">Usar mi GPS actual</button>
-              <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" style="padding:5px 10px;font-size:12px;border-radius:7px;border:1px solid rgba(255,255,255,.2);color:#cbd5e1;text-decoration:none;">Abrir Maps</a>
-            </div>
+            <span style="font-size:12px;color:#b8c1ec;font-weight:600;">Busca tu casa o marca el punto en el mapa</span>
+            <button type="button" id="btnGpsMaps" style="padding:5px 10px;font-size:12px;border-radius:7px;border:1px solid #38bdf8;background:rgba(56,189,248,.14);color:#e0f2fe;cursor:pointer;">Usar mi GPS actual</button>
           </div>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="buscarLugarMapa" placeholder="Buscar calle, avenida o lugar (ej. USMP Arequipa)" style="margin-top:0;font-size:12.5px;flex:1;">
+            <button type="button" id="btnBuscarMapa" style="padding:0 12px;font-size:12px;border-radius:8px;border:1px solid #38bdf8;background:#0284c7;color:#fff;cursor:pointer;font-weight:600;">Buscar</button>
+          </div>
+          <div id="listaSugerenciasMapa" class="sugerencias-mapa"></div>
+          <div id="mapaEntrega"></div>
+          <input type="hidden" id="enlaceMaps">
+          <small id="estadoMaps" style="display:block;color:#94a3b8;font-size:11.5px;margin-top:5px;">Haz clic en el mapa o arrastra el marcador azul hasta tu ubicación exacta.</small>
+        </div>
           <input type="url" id="enlaceMaps" maxlength="140" placeholder="O pega aquí el enlace de Google Maps (opcional)" style="margin-top:0;font-size:13px;">
           <small id="estadoMaps" style="display:none;color:#38bdf8;font-size:11.5px;margin-top:4px;"></small>
         </div>
@@ -940,7 +954,7 @@
       porId("btnRecojo").classList.remove("activo");
       if (porId("direccion").value.indexOf("Recojo en tienda") === 0) porId("direccion").value = "";
       porId("direccion").placeholder = "Calle, número, distrito, ciudad";
-      if (porId("bloqueMaps")) porId("bloqueMaps").style.display = "block";
+      if (porId("bloqueMaps")) { porId("bloqueMaps").style.display = "block"; if (mapaCliente) setTimeout(function () { mapaCliente.invalidateSize(); }, 150); }
     };
     porId("btnRecojo").onclick = function () {
       porId("btnRecojo").classList.add("activo");
@@ -948,27 +962,106 @@
       porId("direccion").value = "Recojo en tienda GamerZone - Arequipa Centro";
       if (porId("bloqueMaps")) porId("bloqueMaps").style.display = "none";
     };
+    var mapaCliente = null, marcadorCliente = null;
+    function fijarPuntoMapa(lat, lng, textoDir, moverVista) {
+      var latF = Number(lat).toFixed(6);
+      var lngF = Number(lng).toFixed(6);
+      porId("enlaceMaps").value = "https://maps.google.com/?q=" + latF + "," + lngF;
+      if (marcadorCliente) marcadorCliente.setLatLng([lat, lng]);
+      if (mapaCliente && moverVista) mapaCliente.setView([lat, lng], 16);
+      if (textoDir) {
+        porId("direccion").value = textoDir.slice(0, 180);
+      } else if (!porId("direccion").value.trim() || porId("direccion").value.indexOf("Ubicación marcada") === 0) {
+        porId("direccion").value = "Ubicación marcada (" + latF + ", " + lngF + ")";
+      }
+      var st = porId("estadoMaps");
+      if (st) {
+        st.style.color = "#38bdf8";
+        st.textContent = "Pin fijado en: " + latF + ", " + lngF;
+      }
+    }
+
+    function iniciarMapaEntrega() {
+      if (mapaCliente || !porId("mapaEntrega") || typeof L === "undefined") return;
+      mapaCliente = L.map("mapaEntrega").setView([-16.409047, -71.537451], 14);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap"
+      }).addTo(mapaCliente);
+      marcadorCliente = L.marker([-16.409047, -71.537451], { draggable: true }).addTo(mapaCliente);
+      marcadorCliente.on("dragend", function () {
+        var pos = marcadorCliente.getLatLng();
+        fijarPuntoMapa(pos.lat, pos.lng, null, false);
+      });
+      mapaCliente.on("click", function (e) {
+        fijarPuntoMapa(e.latlng.lat, e.latlng.lng, null, false);
+      });
+      setTimeout(function () { mapaCliente.invalidateSize(); }, 250);
+    }
+
+    async function buscarDireccionEnMapa() {
+      var q = porId("buscarLugarMapa").value.trim();
+      var lista = porId("listaSugerenciasMapa");
+      var st = porId("estadoMaps");
+      if (q.length < 3) {
+        st.style.color = "#fbbf24";
+        st.textContent = "Escribe al menos 3 letras para buscar una dirección o lugar.";
+        return;
+      }
+      st.style.color = "#38bdf8";
+      st.textContent = "Buscando ubicación...";
+      lista.style.display = "none";
+      try {
+        var r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=pe&q=" + encodeURIComponent(q));
+        var datos = await r.json();
+        if (!datos || !datos.length) {
+          st.style.color = "#fbbf24";
+          st.textContent = "No se encontraron resultados. Prueba con otra calle o distrito.";
+          return;
+        }
+        lista.innerHTML = datos.map(function (item, idx) {
+          return '<div data-idx="' + idx + '">' + esc(item.display_name) + '</div>';
+        }).join("");
+        lista.style.display = "block";
+        lista.querySelectorAll("div").forEach(function (el) {
+          el.onclick = function () {
+            var item = datos[Number(el.getAttribute("data-idx"))];
+            lista.style.display = "none";
+            fijarPuntoMapa(item.lat, item.lon, item.display_name, true);
+          };
+        });
+        st.textContent = "Selecciona un resultado de la lista o ajusta el marcador en el mapa.";
+      } catch (e) {
+        st.style.color = "#ff6b6b";
+        st.textContent = "Error al buscar. Puedes marcar el punto directamente en el mapa.";
+      }
+    }
+
+    if (porId("mapaEntrega")) {
+      iniciarMapaEntrega();
+      if (porId("btnBuscarMapa")) porId("btnBuscarMapa").onclick = buscarDireccionEnMapa;
+      if (porId("buscarLugarMapa")) {
+        porId("buscarLugarMapa").addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { e.preventDefault(); buscarDireccionEnMapa(); }
+        });
+      }
+    }
+
     if (porId("btnGpsMaps")) {
       porId("btnGpsMaps").onclick = function () {
         var st = porId("estadoMaps");
         if (!navigator.geolocation) {
-          st.textContent = "Tu navegador no soporta GPS. Abre Maps y pega el enlace.";
-          st.style.display = "block";
+          st.style.color = "#ff6b6b";
+          st.textContent = "Tu navegador no soporta GPS. Usa el buscador o haz clic en el mapa.";
           return;
         }
-        st.textContent = "Obteniendo ubicación exacta...";
-        st.style.display = "block";
+        st.style.color = "#38bdf8";
+        st.textContent = "Obteniendo tu ubicación GPS...";
         navigator.geolocation.getCurrentPosition(function (pos) {
-          var lat = pos.coords.latitude.toFixed(6);
-          var lng = pos.coords.longitude.toFixed(6);
-          var url = "https://maps.google.com/?q=" + lat + "," + lng;
-          porId("enlaceMaps").value = url;
-          if (!porId("direccion").value.trim()) {
-            porId("direccion").value = "Ubicación GPS (" + lat + ", " + lng + ")";
-          }
-          st.textContent = "Ubicación fijada: " + lat + ", " + lng;
+          fijarPuntoMapa(pos.coords.latitude, pos.coords.longitude, null, true);
         }, function () {
-          st.textContent = "No se pudo obtener el GPS. Abre Maps, copia el enlace y pégalo arriba.";
+          st.style.color = "#fbbf24";
+          st.textContent = "No se pudo acceder al GPS. Busca tu calle arriba o marca tu casa en el mapa.";
         }, { enableHighAccuracy: true, timeout: 10000 });
       };
     }
