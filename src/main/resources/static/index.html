@@ -1845,6 +1845,12 @@ html, body {
 .search-panel{right:0;left:auto;width:min(420px,90vw);}
 .header .actions,.header .zona{flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 </style>
+<style>
+.header{overflow-x:clip;}
+.search{position:relative;display:inline-flex;align-items:center;max-width:260px;flex:0 1 260px;overflow:visible;}
+.search input{width:100%;min-width:0;box-sizing:border-box;}
+.search::before,.search::after{content:none !important;}
+</style>
 </body>
 </html>
 
