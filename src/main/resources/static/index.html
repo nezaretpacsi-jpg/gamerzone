@@ -1881,6 +1881,197 @@ html, body {
     <button type="submit">Enviar</button>
   </form>
 </div>
+<script>
+(function(){
+  function gzCatalogo(){
+    return (typeof productos !== 'undefined' && Array.isArray(productos)) ? productos : [];
+  }
+  function gzFueraDeTienda(q){
+    var fuera = ['clima','noticia','presidente','futbol','receta','horoscopo','chiste','traduce','capital de','pelicula','serie','musica'];
+    return fuera.some(function(k){ return q.indexOf(k) !== -1; });
+  }
+  window.gzResponderSoloTienda = function(pregunta){
+    var q = String(pregunta || '').toLowerCase().trim();
+    if (!q) return 'Escribe una consulta sobre GamerZone (productos, precios, stock, categorias o creacion de productos).';
+    if (gzFueraDeTienda(q)) {
+      return 'Solo puedo responder consultas sobre GamerZone: productos, precios, stock, categorias, carrito, pedidos o creacion de productos desde el chat.';
+    }
+    var lista = gzCatalogo();
+    var matches = lista.filter(function(p){
+      var nom = String(p.nombre || '').toLowerCase();
+      var desc = String(p.descripcion || '').toLowerCase();
+      var cat = String((p.categoria && (p.categoria.nombre || p.categoria)) || '').toLowerCase();
+      return nom.indexOf(q) !== -1 || desc.indexOf(q) !== -1 || cat.indexOf(q) !== -1;
+    }).slice(0, 4);
+    if (matches.length > 0 && q.length >= 2) {
+      return 'Segun el catalogo actual de GamerZone:\n' + matches.map(function(p){
+        var pr = (typeof dinero === 'function') ? dinero(p.precio) : ('S/ ' + Number(p.precio || 0).toFixed(2));
+        var st = (typeof p.stock !== 'undefined') ? (' | Stock: ' + p.stock) : '';
+        return '- ' + (p.nombre || 'Producto') + ' (' + pr + st + ')';
+      }).join('\n');
+    }
+    if (q.indexOf('categoria') !== -1) {
+      var cats = [];
+      lista.forEach(function(p){
+        var c = p.categoria && (p.categoria.nombre || p.categoria);
+        if (c && cats.indexOf(String(c)) === -1) cats.push(String(c));
+      });
+      return cats.length
+        ? 'Categorias actuales en el catalogo: ' + cats.join(', ') + '.'
+        : 'No hay categorias cargadas aun en la lista local; puedes revisar o crear categorias en el panel de administracion.';
+    }
+    if (q.indexOf('envio') !== -1 || q.indexOf('entrega') !== -1 || q.indexOf('carrito') !== -1 || q.indexOf('pago') !== -1 || q.indexOf('pedido') !== -1) {
+      return 'En GamerZone puedes consultar precios y stock en el catalogo, agregar productos al carrito y revisar tus compras o pedidos desde tu cuenta.';
+    }
+    return 'No encontre ese dato en el catalogo ni en la informacion de GamerZone. Preguntame por productos, precios, stock o categorias de la tienda.';
+  };
+
+  var form = document.getElementById('gzChatForm');
+  var input = document.getElementById('gzChatInput');
+  var msgs = document.getElementById('gzChatMsgs');
+  if (form && input && msgs && !form.dataset.gzTiendaBound) {
+    form.dataset.gzTiendaBound = '1';
+    form.addEventListener('submit', function(e){
+      if (window.__gzCreandoDesdeChat) return;
+      e.preventDefault();
+      var txt = input.value.trim();
+      if (!txt) return;
+      var u = document.createElement('div');
+      u.className = 'gz-msg user';
+      u.textContent = txt;
+      msgs.appendChild(u);
+      input.value = '';
+      var b = document.createElement('div');
+      b.className = 'gz-msg bot';
+      b.textContent = window.gzResponderSoloTienda(txt);
+      msgs.appendChild(b);
+      msgs.scrollTop = msgs.scrollHeight;
+    });
+  }
+})();
+</script>
+<script>
+(function(){
+  var form = document.getElementById('gzChatForm');
+  var input = document.getElementById('gzChatInput');
+  var msgs = document.getElementById('gzChatMsgs');
+  if (!form || !input || !msgs || form.dataset.gzCrearBound) return;
+  form.dataset.gzCrearBound = '1';
+
+  function pushMsg(txt, cls){
+    var d = document.createElement('div');
+    d.className = 'gz-msg ' + cls;
+    d.textContent = txt;
+    msgs.appendChild(d);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function extraerUrls(txt){
+    var m = String(txt || '').match(/https?:\/\/[^\s"'<>)]+/gi);
+    return Array.isArray(m) ? m : [];
+  }
+
+  function esOrdenCrear(txt, urls){
+    var q = String(txt || '').toLowerCase();
+    var verbo = /(crea|creame|creame|anade|anadir|agrega|agregar|registra|sube)\b/.test(q);
+    var prod = /(producto|productos|categoria|categorias|item|items)/.test(q);
+    return (verbo && prod) || (urls.length > 0 && verbo);
+  }
+
+  function authHeaders(){
+    var h = { 'Content-Type': 'application/json' };
+    var tk = localStorage.getItem('token') || localStorage.getItem('jwt') || localStorage.getItem('accessToken') || sessionStorage.getItem('token') || '';
+    if (tk) h['Authorization'] = tk.indexOf('Bearer ') === 0 ? tk : ('Bearer ' + tk);
+    return h;
+  }
+
+  function refrescarCatalogo(){
+    if (typeof cargarProductos === 'function') { try { cargarProductos(); } catch(_){} }
+    else if (typeof init === 'function') { try { init(); } catch(_){} }
+  }
+
+  form.addEventListener('submit', function(e){
+    var txt = input.value.trim();
+    if (!txt) return;
+    var urls = extraerUrls(txt);
+    if (!esOrdenCrear(txt, urls)) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    window.__gzCreandoDesdeChat = true;
+    input.value = '';
+    pushMsg(txt, 'user');
+
+    if (urls.length === 0) {
+      window.__gzCreandoDesdeChat = false;
+      pushMsg('Incluye al menos una URL de imagen (https://...) en tu mensaje para crear los productos en cada categoria.', 'bot');
+      return;
+    }
+
+    pushMsg('Consultando categorias y creando productos en /api/admin/productos...', 'bot');
+
+    fetch('/api/admin/categorias', { credentials: 'include', headers: authHeaders() })
+      .then(function(r){
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function(cats){
+        if (!Array.isArray(cats) || cats.length === 0) {
+          throw new Error('No se encontraron categorias registradas.');
+        }
+        var promesas = cats.map(function(cat, idx){
+          var img = urls[idx % urls.length];
+          var catNombre = cat.nombre || ('Categoria ' + cat.id);
+          var payload = {
+            nombre: 'Producto ' + catNombre + ' #' + (idx + 1),
+            descripcion: 'Producto agregado desde Asistente GamerZone para la categoria ' + catNombre + '.',
+            precio: 99.00,
+            precioAnterior: null,
+            stock: 10,
+            imagenUrl: img,
+            etiqueta: 'Nuevo',
+            destacado: idx === 0,
+            activo: true,
+            categoriaId: cat.id
+          };
+          return fetch('/api/admin/productos', {
+            method: 'POST',
+            credentials: 'include',
+            headers: authHeaders(),
+            body: JSON.stringify(payload)
+          }).then(function(res){
+            if (!res.ok) {
+              return res.text().then(function(errTxt){
+                throw new Error(catNombre + ' (' + res.status + '): ' + (errTxt || 'sin detalle'));
+              });
+            }
+            return res.json().then(function(creado){
+              return 'OK - ' + catNombre + ': ' + (creado.nombre || payload.nombre);
+            });
+          }).catch(function(err){
+            return 'Error en ' + catNombre + ': ' + err.message;
+          });
+        });
+
+        return Promise.all(promesas).then(function(resultados){
+          refrescarCatalogo();
+          pushMsg('Resultado de creacion por categoria:\n' + resultados.join('\n'), 'bot');
+        });
+      })
+      .catch(function(err){
+        var msg = String(err && err.message || err);
+        if (msg.indexOf('401') !== -1 || msg.indexOf('403') !== -1) {
+          pushMsg('Acceso denegado (' + msg + '). Inicia sesion como ADMIN antes de crear productos desde el chat.', 'bot');
+        } else {
+          pushMsg('No se pudieron crear los productos: ' + msg, 'bot');
+        }
+      })
+      .finally(function(){
+        window.__gzCreandoDesdeChat = false;
+      });
+  }, true);
+})();
+</script>
 </body>
 </html>
 
