@@ -304,10 +304,45 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <style>
-  #mapaEntrega { width: 100%; height: 220px; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); margin-top: 8px; z-index: 1; }
-  .sugerencias-mapa { margin-top: 4px; border-radius: 8px; background: #13182b; border: 1px solid rgba(56,189,248,.35); max-height: 150px; overflow-y: auto; display: none; }
-  .sugerencias-mapa div { padding: 7px 10px; font-size: 12px; color: #e2e8f0; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,.06); }
-  .sugerencias-mapa div:hover { background: rgba(56,189,248,.18); }
+  #mapaEntrega { width: 100%; height: 210px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); margin-top: 8px; z-index: 1; }
+  #formPedido input[type="text"],
+  #formPedido input[type="tel"] {
+    width: 100%;
+    box-sizing: border-box;
+    background: rgba(10, 14, 28, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: #f1f5f9;
+    font-size: 0.92rem;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  #formPedido input[type="text"]:focus,
+  #formPedido input[type="tel"]:focus {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+  }
+  .sugerencias-mapa {
+    margin-top: 6px;
+    border-radius: 10px;
+    background: #0d1224;
+    border: 1px solid rgba(56, 189, 248, .35);
+    max-height: 170px;
+    overflow-y: auto;
+    display: none;
+    box-shadow: 0 10px 25px rgba(0,0,0,.45);
+  }
+  .sugerencias-mapa div {
+    padding: 9px 12px;
+    font-size: 12.5px;
+    color: #e2e8f0;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+    line-height: 1.35;
+  }
+  .sugerencias-mapa div:last-child { border-bottom: none; }
+  .sugerencias-mapa div:hover { background: rgba(56,189,248,.16); color: #fff; }
 </style>
 </head>
 <body>
@@ -384,9 +419,6 @@
           <div id="mapaEntrega"></div>
           <input type="hidden" id="enlaceMaps">
           <small id="estadoMaps" style="display:block;color:#94a3b8;font-size:11.5px;margin-top:5px;">Haz clic en el mapa o arrastra el marcador azul hasta tu ubicación exacta.</small>
-        </div>
-          <input type="url" id="enlaceMaps" maxlength="140" placeholder="O pega aquí el enlace de Google Maps (opcional)" style="margin-top:0;font-size:13px;">
-          <small id="estadoMaps" style="display:none;color:#38bdf8;font-size:11.5px;margin-top:4px;"></small>
         </div>
         <label class="etq" for="telefono">Teléfono de contacto *</label>
         <input type="tel" id="telefono" inputmode="numeric" maxlength="9" pattern="9[0-9]{8}" placeholder="987654321" autocomplete="tel" oninput="validarTelefonoVivo(this)">
@@ -1041,8 +1073,18 @@
       iniciarMapaEntrega();
       if (porId("btnBuscarMapa")) porId("btnBuscarMapa").onclick = buscarDireccionEnMapa;
       if (porId("buscarLugarMapa")) {
+        var timerMapa = null;
+        porId("buscarLugarMapa").addEventListener("input", function () {
+          clearTimeout(timerMapa);
+          var val = porId("buscarLugarMapa").value.trim();
+          if (val.length < 3) {
+            porId("listaSugerenciasMapa").style.display = "none";
+            return;
+          }
+          timerMapa = setTimeout(buscarDireccionEnMapa, 350);
+        });
         porId("buscarLugarMapa").addEventListener("keydown", function (e) {
-          if (e.key === "Enter") { e.preventDefault(); buscarDireccionEnMapa(); }
+          if (e.key === "Enter") { e.preventDefault(); clearTimeout(timerMapa); buscarDireccionEnMapa(); }
         });
       }
     }
