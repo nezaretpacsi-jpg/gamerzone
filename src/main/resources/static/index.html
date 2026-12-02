@@ -870,7 +870,7 @@ html, body {
   <div class="chat-msgs" id="chatMsgs"></div>
   <div class="chat-chips" id="chatChips"></div>
   <form class="chat-pie" id="chatForm" autocomplete="off">
-    <input type="text" id="chatInput" maxlength="300" placeholder="Escribe tu pregunta...">
+    <input type="text" id="chatInput" maxlength="1000" placeholder="Escribe tu pregunta...">
     <button type="submit" id="chatEnviar" aria-label="Enviar"><svg class="ic"><use href="#i-send"/></svg></button>
   </form>
 </div>
@@ -2069,6 +2069,185 @@ html, body {
       .finally(function(){
         window.__gzCreandoDesdeChat = false;
       });
+  }, true);
+})();
+</script>
+<script>
+(function(){
+  var form = document.getElementById('chatForm');
+  var input = document.getElementById('chatInput');
+  var msgs = document.getElementById('chatMsgs');
+  if (!form || !input || !msgs || form.dataset.gzNativoCrearBound) return;
+  form.dataset.gzNativoCrearBound = '1';
+
+  function addBurbuja(texto, esUsuario){
+    var wrap = document.createElement('div');
+    wrap.className = 'chat-msg ' + (esUsuario ? 'user' : 'bot');
+    var p = document.createElement('div');
+    p.style.whiteSpace = 'pre-line';
+    p.textContent = texto;
+    wrap.appendChild(p);
+    msgs.appendChild(wrap);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function extraerUrls(txt){
+    var m = String(txt || '').match(/https?:\/\/[^\s"'<>)\]]+/gi);
+    return Array.isArray(m) ? m.map(function(u){ return u.replace(/[.,;]+$/, ''); }) : [];
+  }
+
+  function esOrdenProducto(txt, urls){
+    var q = String(txt || '').toLowerCase();
+    var verbo = /(crea|creame|creame|anade|anadir|agrega|agregar|registra|sube|pon|incorpora)\b/.test(q);
+    var obj = /(producto|productos|catalogo|categoria|categorias|teclado|teclados|mouse|mouses|audifono|audifonos|cpu|cooler|tarjeta|tarjetas|grafica|graficas)/.test(q);
+    return (urls.length > 0 && (verbo || obj)) || (verbo && /(producto|productos|categoria|categorias)/.test(q));
+  }
+
+  function normalizar(s){
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function filtrarCategorias(cats, textoUsuario){
+    var q = normalizar(textoUsuario);
+    if (/(todas las categorias|cada categoria|en todas|por categoria)/.test(q)) {
+      return cats;
+    }
+    var coinciden = cats.filter(function(c){
+      var nom = normalizar(c.nombre || '');
+      if (!nom) return false;
+      if (q.indexOf(nom) !== -1) return true;
+      var singular = nom.endsWith('es') ? nom.slice(0, -2) : (nom.endsWith('s') ? nom.slice(0, -1) : nom);
+      return singular.length >= 3 && q.indexOf(singular) !== -1;
+    });
+    return coinciden.length > 0 ? coinciden : cats;
+  }
+
+  function authHeaders(){
+    var h = { 'Content-Type': 'application/json' };
+    var tk = localStorage.getItem('token') || localStorage.getItem('jwt') || localStorage.getItem('accessToken') || sessionStorage.getItem('token') || '';
+    if (tk) h['Authorization'] = tk.indexOf('Bearer ') === 0 ? tk : ('Bearer ' + tk);
+    return h;
+  }
+
+  function refrescarCatalogo(){
+    if (typeof cargarProductos === 'function') { try { cargarProductos(); } catch(_){} }
+    else if (typeof init === 'function') { try { init(); } catch(_){} }
+  }
+
+  form.addEventListener('submit', function(e){
+    var txt = input.value.trim();
+    if (!txt) return;
+    var urls = extraerUrls(txt);
+    if (!esOrdenProducto(txt, urls)) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    input.value = '';
+    addBurbuja(txt, true);
+
+    if (urls.length === 0) {
+      addBurbuja('Pega la URL de imagen (https://...) junto con la categoria para crear el producto.', false);
+      return;
+    }
+
+    addBurbuja('Consultando categorias y creando producto en GamerZone...', false);
+
+    fetch('/api/admin/categorias', { credentials: 'include', headers: authHeaders() })
+      .then(function(r){
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function(cats){
+        if (!Array.isArray(cats) || cats.length === 0) {
+          throw new Error('No hay categorias disponibles.');
+        }
+        var destino = filtrarCategorias(cats, txt);
+        var tareas = destino.map(function(cat, idx){
+          var img = urls[idx % urls.length];
+          var catNombre = cat.nombre || ('Categoria ' + cat.id);
+          var body = {
+            nombre: catNombre + ' GamerZone #' + (idx + 1),
+            descripcion: 'Producto creado desde el chat de GamerZone para ' + catNombre + '.',
+            precio: 129.00,
+            precioAnterior: null,
+            stock: 10,
+            imagenUrl: img,
+            etiqueta: 'Nuevo',
+            destacado: false,
+            activo: true,
+            categoriaId: cat.id
+          };
+          return fetch('/api/admin/productos', {
+            method: 'POST',
+            credentials: 'include',
+            headers: authHeaders(),
+            body: JSON.stringify(body)
+          }).then(function(res){
+            if (!res.ok) {
+              return res.text().then(function(err){
+                throw new Error(catNombre + ' (' + res.status + '): ' + (err || 'error'));
+              });
+            }
+            return res.json().then(function(prod){
+              return 'Creado en ' + catNombre + ': ' + (prod.nombre || body.nombre);
+            });
+          }).catch(function(err){
+            return 'Error en ' + catNombre + ': ' + err.message;
+          });
+        });
+
+        return Promise.all(tareas).then(function(resumen){
+          refrescarCatalogo();
+          addBurbuja(resumen.join('\n'), false);
+        });
+      })
+      .catch(function(err){
+        var m = String(err && err.message || err);
+        if (m.indexOf('401') !== -1 || m.indexOf('403') !== -1) {
+          addBurbuja('No tienes permisos de ADMIN (' + m + '). Inicia sesion como administrador para crear productos.', false);
+        } else {
+          addBurbuja('No se pudo crear el producto: ' + m, false);
+        }
+      });
+  }, true);
+})();
+</script>
+<script>
+(function(){
+  var form = document.getElementById('chatForm');
+  var input = document.getElementById('chatInput');
+  var msgs = document.getElementById('chatMsgs');
+  if (!form || !input || !msgs || form.dataset.gzFiltroTiendaBound) return;
+  form.dataset.gzFiltroTiendaBound = '1';
+
+  var fuera = ['clima','noticia','presidente','futbol','receta','horoscopo','chiste','traduce','capital de','pelicula','serie','musica','tarea','matematic'];
+
+  form.addEventListener('submit', function(e){
+    var txt = input.value.trim();
+    if (!txt) return;
+    var low = txt.toLowerCase();
+    var esUrlConAccion = /https?:\/\//i.test(txt) || /(crea|anade|agrega|registra|sube)\b/.test(low);
+    if (esUrlConAccion) return;
+
+    var esExterno = fuera.some(function(k){ return low.indexOf(k) !== -1; });
+    if (!esExterno) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    input.value = '';
+
+    var u = document.createElement('div');
+    u.className = 'chat-msg user';
+    u.innerHTML = '<div></div>';
+    u.firstChild.textContent = txt;
+    msgs.appendChild(u);
+
+    var b = document.createElement('div');
+    b.className = 'chat-msg bot';
+    b.innerHTML = '<div></div>';
+    b.firstChild.textContent = 'Solo puedo responder consultas sobre GamerZone: productos, precios, stock, categorias, carrito, pedidos o creacion de productos desde el chat.';
+    msgs.appendChild(b);
+    msgs.scrollTop = msgs.scrollHeight;
   }, true);
 })();
 </script>
