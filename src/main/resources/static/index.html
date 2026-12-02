@@ -702,7 +702,8 @@ html, body {
     </nav>
     <div class="search">
       <input type="text" id="buscador" placeholder="Buscar mouse, teclado, audífonos..." autocomplete="off">
-      <button type="button" class="search-lupa" id="btnLupa" aria-label="Buscar" title="Buscar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>`n      <div class="search-panel" id="panelBusquedaFlotante"></div>
+      <button type="button" class="search-lupa" id="btnLupa" aria-label="Buscar" title="Buscar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
+      <div class="search-panel" id="panelBusquedaFlotante"></div>
     </div>
     <div class="actions">
       <div class="zona" id="zonaSesion">
@@ -1851,6 +1852,35 @@ html, body {
 .search input{width:100%;min-width:0;box-sizing:border-box;}
 .search::before,.search::after{content:none !important;}
 </style>
+
+<style>
+.gz-chat-toggle{position:fixed;right:20px;bottom:20px;z-index:1700;border:none;border-radius:999px;padding:12px 16px;background:var(--grad);color:#fff;font-weight:700;font-size:.9rem;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.gz-chat-box{position:fixed;right:20px;bottom:76px;width:min(380px,92vw);max-height:520px;display:none;flex-direction:column;background:rgba(13,16,30,.98);border:1px solid rgba(0,179,255,.35);border-radius:16px;box-shadow:0 22px 55px rgba(0,0,0,.72);backdrop-filter:blur(14px);z-index:1700;overflow:hidden}
+.gz-chat-box.abierto{display:flex}
+.gz-chat-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03)}
+.gz-chat-head b{font-size:.95rem;color:#fff}
+.gz-chat-msgs{flex:1;padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;max-height:360px}
+.gz-msg{padding:9px 12px;border-radius:12px;font-size:.86rem;line-height:1.4;max-width:88%;word-break:break-word}
+.gz-msg.bot{align-self:flex-start;background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line)}
+.gz-msg.user{align-self:flex-end;background:var(--grad);color:#fff}
+.gz-chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:rgba(0,0,0,.2)}
+.gz-chat-form input{flex:1;min-width:0;border-radius:10px;border:1px solid var(--line);background:var(--bg-2);color:var(--text);padding:8px 10px;font-size:.86rem}
+.gz-chat-form button{border:none;border-radius:10px;padding:8px 12px;background:var(--grad);color:#fff;font-weight:700;cursor:pointer}
+.gz-chat-close{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:4px 8px;cursor:pointer}
+</style>
+
+<button type="button" class="gz-chat-toggle" id="gzChatToggle" aria-label="Abrir asistente GamerZone">Chat GamerZone</button>
+<div class="gz-chat-box" id="gzChatBox" role="dialog" aria-label="Asistente GamerZone">
+  <div class="gz-chat-head">
+    <b>Asistente GamerZone</b>
+    <button type="button" class="gz-chat-close" id="gzChatClose" aria-label="Cerrar chat">Cerrar</button>
+  </div>
+  <div class="gz-chat-msgs" id="gzChatMsgs"></div>
+  <form class="gz-chat-form" id="gzChatForm">
+    <input type="text" id="gzChatInput" placeholder="Pregunta por productos, stock o setups..." autocomplete="off">
+    <button type="submit">Enviar</button>
+  </form>
+</div>
 </body>
 </html>
 
