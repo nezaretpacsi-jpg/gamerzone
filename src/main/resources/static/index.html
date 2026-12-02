@@ -906,7 +906,7 @@ html, body {
   function esOferta(p) { return p.precioAnterior != null && p.precioAnterior > p.precio; }
   function textoCantidad(n) { return n + (n === 1 ? " producto" : " productos"); }
   // Solo se aceptan archivos que estén en la carpeta de subidas de la tienda
-  function rutaSegura(ruta) { return ruta && ruta.indexOf("/uploads/") === 0 ? ruta : null; }
+  function rutaSegura(ruta) { if (!ruta) return null; var s = String(ruta).trim(); if (s.indexOf("/uploads/") === 0) return s; if (/^https?:\/\/[^\s"\x27<>]+$/i.test(s)) return s; return null; }
   function disponibilidad(p) {
     if (p.stock <= 0) return { texto: "Agotado", clase: "agotado" };
     if (p.stock <= 5) return { texto: "¡Quedan solo " + p.stock + "!", clase: "poco" };
@@ -2249,6 +2249,48 @@ html, body {
     msgs.appendChild(b);
     msgs.scrollTop = msgs.scrollHeight;
   }, true);
+})();
+</script>
+<script>
+(function(){
+  if (window.__gzDescuentoHelperReady) return;
+  window.__gzDescuentoHelperReady = true;
+
+  window.gzCalcularPreciosChat = function(textoUsuario){
+    var q = String(textoUsuario || '').toLowerCase();
+    var base = 129.00;
+    var matchPrecio = q.match(/(?:precio|s\/|soles|usd|\$)\s*(\d+(?:[.,]\d{1,2})?)/);
+    if (matchPrecio) {
+      var val = parseFloat(matchPrecio[1].replace(',', '.'));
+      if (!isNaN(val) && val > 0) base = Number(val.toFixed(2));
+    }
+
+    var pctMatch = q.match(/(\d{1,2})\s*%\s*(?:de\s*)?descuento|descuento(?:\s+de)?\s*(\d{1,2})\s*%/);
+    var montoMatch = q.match(/descuento(?:\s+(?:de|por))?\s*(?:s\/|soles|\$)?\s*(\d+(?:[.,]\d{1,2})?)/);
+
+    if (pctMatch) {
+      var pct = parseFloat(pctMatch[1] || pctMatch[2]);
+      if (!isNaN(pct) && pct > 0 && pct < 95) {
+        var anterior = Number((base / (1 - pct / 100)).toFixed(2));
+        return { precio: base, precioAnterior: anterior, etiqueta: '-' + pct + '%', descTexto: ' (antes S/ ' + anterior.toFixed(2) + ', ' + pct + '% dto.)' };
+      }
+    }
+
+    if (montoMatch && !/porcentaje|%/.test(q)) {
+      var desc = parseFloat(montoMatch[1].replace(',', '.'));
+      if (!isNaN(desc) && desc > 0 && desc < base) {
+        var anterior2 = Number((base + desc).toFixed(2));
+        return { precio: base, precioAnterior: anterior2, etiqueta: 'Oferta', descTexto: ' (antes S/ ' + anterior2.toFixed(2) + ', -S/ ' + desc.toFixed(2) + ')' };
+      }
+    }
+
+    if (/descuento|oferta|rebaja/.test(q)) {
+      var anterior3 = Number((base * 1.15).toFixed(2));
+      return { precio: base, precioAnterior: anterior3, etiqueta: 'Oferta', descTexto: ' (antes S/ ' + anterior3.toFixed(2) + ')' };
+    }
+
+    return { precio: base, precioAnterior: null, etiqueta: 'Nuevo', descTexto: '' };
+  };
 })();
 </script>
 </body>
