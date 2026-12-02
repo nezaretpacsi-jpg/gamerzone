@@ -877,6 +877,21 @@
     } catch (err) { }
   }
 
+  function formatearDireccionAdmin(raw) {
+    var txt = String(raw || "");
+    var m = txt.match(/(https?:\/\/[^\s|]+)/i);
+    if (!m) return esc(txt);
+    var url = m[1];
+    var dirLimpia = txt.replace(url, "").replace(/\|\s*$/, "").trim();
+    var qMatch = url.match(/[?&]q=([-0-9.]+,[-0-9.]+)/);
+    var embed = qMatch
+      ? '<div style="margin-top:8px;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.12);"><iframe src="https://maps.google.com/maps?q=' + encodeURIComponent(qMatch[1]) + '&z=16&output=embed" width="100%" height="180" style="border:0;display:block;" loading="lazy"></iframe></div>'
+      : "";
+    return (dirLimpia ? esc(dirLimpia) + " " : "") +
+      '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:4px 10px;border-radius:6px;background:rgba(56,189,248,.16);border:1px solid #38bdf8;color:#e0f2fe;font-size:12px;font-weight:600;text-decoration:none;">Ver en Google Maps</a>' +
+      embed;
+  }
+
   function dibujarPedidos() {
     var estado = document.getElementById("filtroEstado").value;
     var texto = document.getElementById("buscarPedido").value.trim().toLowerCase();
@@ -965,7 +980,7 @@
         '<div><span>Correo</span>' + esc(p.clienteEmail) + '</div>' +
         '<div><span>Teléfono</span>' + esc(p.telefono) + '</div>' +
         '<div><span>Unidades</span>' + p.totalUnidades + '</div>' +
-        '<div class="completo"><span>Dirección de entrega</span>' + esc(p.direccionEnvio) + '</div>' +
+        '<div class="completo"><span>Dirección de entrega</span>' + formatearDireccionAdmin(p.direccionEnvio) + '</div>' +
       '</div>' +
       lineas +
       '<div class="total-pedido"><span>Total pagado</span><span>' + dinero(p.total) + '</span></div>' +
