@@ -995,16 +995,30 @@
       if (porId("bloqueMaps")) porId("bloqueMaps").style.display = "none";
     };
     var mapaCliente = null, marcadorCliente = null;
+    async function obtenerDireccionDesdeCoords(latF, lngF) {
+      try {
+        var r = await fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat=" + latF + "&lon=" + lngF + "&zoom=18&addressdetails=1");
+        var data = await r.json();
+        if (data && data.display_name) {
+          porId("direccion").value = data.display_name.slice(0, 180);
+        }
+      } catch (e) {}
+    }
+
     function fijarPuntoMapa(lat, lng, textoDir, moverVista) {
       var latF = Number(lat).toFixed(6);
       var lngF = Number(lng).toFixed(6);
       porId("enlaceMaps").value = "https://maps.google.com/?q=" + latF + "," + lngF;
       if (marcadorCliente) marcadorCliente.setLatLng([lat, lng]);
-      if (mapaCliente && moverVista) mapaCliente.setView([lat, lng], 16);
+      if (mapaCliente) {
+        mapaCliente.invalidateSize();
+        if (moverVista) mapaCliente.setView([lat, lng], 16);
+      }
       if (textoDir) {
         porId("direccion").value = textoDir.slice(0, 180);
-      } else if (!porId("direccion").value.trim() || porId("direccion").value.indexOf("Ubicación marcada") === 0) {
-        porId("direccion").value = "Ubicación marcada (" + latF + ", " + lngF + ")";
+      } else {
+        porId("direccion").value = "Buscando dirección exacta...";
+        obtenerDireccionDesdeCoords(latF, lngF);
       }
       var st = porId("estadoMaps");
       if (st) {
@@ -1016,7 +1030,7 @@
     function iniciarMapaEntrega() {
       if (mapaCliente || !porId("mapaEntrega") || typeof L === "undefined") return;
       mapaCliente = L.map("mapaEntrega").setView([-16.409047, -71.537451], 14);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: "&copy; OpenStreetMap"
       }).addTo(mapaCliente);
@@ -1028,7 +1042,14 @@
       mapaCliente.on("click", function (e) {
         fijarPuntoMapa(e.latlng.lat, e.latlng.lng, null, false);
       });
-      setTimeout(function () { mapaCliente.invalidateSize(); }, 250);
+      [150, 500, 1200].forEach(function (ms) {
+        setTimeout(function () { if (mapaCliente) mapaCliente.invalidateSize(); }, ms);
+      });
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(function () {
+          if (mapaCliente) mapaCliente.invalidateSize();
+        }).observe(porId("mapaEntrega"));
+      }
     }
 
     async function buscarDireccionEnMapa() {
