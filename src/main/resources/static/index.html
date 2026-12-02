@@ -33,9 +33,7 @@
     background: var(--bg);
     color: var(--text);
     line-height: 1.5;
-  
-    padding-top: 76px;
-  }
+}
   /* Imagen de fondo de toda la página (queda fija mientras se hace scroll) */
   body::before {
     content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -55,8 +53,8 @@
 
   /* ===== Cabecera ===== */
   header {
-    position: sticky; top: 0; z-index: 50;
-    background: rgba(11, 11, 20, 0.85);
+    position: sticky; top: 0; left: 0; right: 0; z-index: 1000;
+    background: rgba(11, 11, 20, 0.94);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--line);
   }
@@ -269,9 +267,8 @@
     position: absolute; top: 12px; left: 12px; padding: 3px 12px; border-radius: 20px;
     background: var(--grad); font-size: .75rem; font-weight: 700; z-index: 1;
   }
-  .prod-body { padding: 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; 
-    padding-top: 76px;
-  }
+  .prod-body { padding: 18px; display: flex; flex-direction: column; gap: 6px; flex: 1;
+}
   .prod-body small { color: var(--blue); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
   .prod-body h3 { font-size: 1.05rem; }
   .prod-body p {
@@ -496,9 +493,7 @@
     .prod-body {
       padding: 10px !important;
       gap: 4px !important;
-    
-    padding-top: 76px;
-  }
+}
     .prod-body small {
       font-size: 0.68rem !important;
     }
@@ -638,9 +633,7 @@
 html, body {
   max-width: 100%;
   overflow-x: hidden;
-
-    padding-top: 76px;
-  }
+}
 
 *, *::before, *::after {
   box-sizing: border-box;
@@ -661,9 +654,7 @@ html, body {
   html, body {
     max-width: 100%;
     overflow-x: hidden;
-  
-    padding-top: 76px;
-  }
+}
 
   @media (max-width: 600px) {
     .grid {
@@ -1756,9 +1747,7 @@ html, body {
   html, body {
     max-width: 100%;
     overflow-x: hidden;
-  
-    padding-top: 76px;
-  }
+}
 
   @media (max-width: 600px) {
     .categorias, .carrusel-categorias, .cats-row {
@@ -1793,9 +1782,7 @@ html, body {
     .prod-body {
       padding: 12px !important;
       gap: 5px !important;
-    
-    padding-top: 76px;
-  }
+}
   }
 </style>
 </body>
