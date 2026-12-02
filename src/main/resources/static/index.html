@@ -75,33 +75,21 @@
     border: 1px solid var(--line); border-radius: 30px; outline: none;
     transition: border-color .2s, box-shadow .2s;
   }
-  .search { position: relative; }
-  .search-dropdown {
-    position: absolute; top: calc(100% + 8px); left: 0; right: 0;
-    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, .55); z-index: 1200;
-    max-height: 360px; overflow-y: auto; display: none; padding: 6px;
+  .search { position: relative; display: flex; align-items: center; }
+  .search input { padding-right: 42px; }
+  .search-lupa {
+    position: absolute; right: 6px; width: 32px; height: 32px;
+    border-radius: 50%; border: none; background: transparent;
+    color: var(--blue); display: grid; place-items: center; cursor: pointer;
+    transition: background .2s, transform .2s;
   }
-  .search-dropdown.abierto { display: block; }
-  .search-item {
-    display: flex; align-items: center; gap: 10px; padding: 8px 10px;
-    border-radius: 12px; cursor: pointer; transition: background .15s;
+  .search-lupa:hover { background: rgba(0, 179, 255, .14); transform: scale(1.05); }
+  #resultadosEnNosotros .cabecera-busqueda-inline {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 14px; flex-wrap: wrap; margin-bottom: 22px;
   }
-  .search-item:hover { background: rgba(255, 255, 255, .06); }
-  .search-item img {
-    width: 42px; height: 42px; object-fit: cover; border-radius: 8px;
-    background: #12122a; flex-shrink: 0;
-  }
-  .search-item-info { flex: 1; min-width: 0; }
-  .search-item-nombre { font-size: .9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .search-item-precio { font-size: .82rem; color: var(--blue); }
-  .search-vacio, .search-pie {
-    padding: 10px 12px; font-size: .85rem; color: var(--muted); text-align: center;
-  }
-  .search-pie button {
-    background: transparent; border: none; color: var(--blue); font-weight: 600;
-    cursor: pointer; text-decoration: underline; font-family: inherit; font-size: .85rem;
-  }
+  #resultadosEnNosotros .cabecera-busqueda-inline h2 { font-size: 1.65rem; margin: 0; }
+  #resultadosEnNosotros .cabecera-busqueda-inline small { color: var(--muted); display: block; margin-top: 4px; }
   .search input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(0, 179, 255, .2); }
   .actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
   .zona { display: flex; align-items: center; gap: 10px; }
@@ -711,7 +699,7 @@ html, body {
     </nav>
     <div class="search">
       <input type="text" id="buscador" placeholder="Buscar mouse, teclado, audífonos..." autocomplete="off">
-      <div class="search-dropdown" id="resultadosRapidos" role="listbox" aria-label="Resultados rápidos"></div>
+      <button type="button" class="search-lupa" id="btnLupa" aria-label="Buscar" title="Buscar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
     </div>
     <div class="actions">
       <div class="zona" id="zonaSesion">
@@ -757,7 +745,7 @@ html, body {
 
   <!-- Presentación de la tienda -->
   <section id="nosotros">
-    <div class="container reveal">
+    <div id="vistaNosotros"><div class="container reveal">
       <div class="section-title"><h2>Hecha por y para gamers</h2></div>
       <p class="intro-texto">
         GamerZone reúne mouses, teclados, audífonos, micrófonos y accesorios para que armes el setup que quieres,
@@ -786,6 +774,8 @@ html, body {
         </div>
       </div>
     </div>
+  </div>
+    <div class="container" id="resultadosEnNosotros" style="display:none;"></div>
   </section>
 
   <!-- Categorías y productos -->
