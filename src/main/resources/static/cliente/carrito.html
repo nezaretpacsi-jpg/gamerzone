@@ -364,7 +364,8 @@
         <label class="etq" for="direccion">Dirección de entrega *</label>
         <input type="text" id="direccion" maxlength="255" placeholder="Calle, número, distrito, ciudad" autocomplete="street-address">
         <label class="etq" for="telefono">Teléfono de contacto *</label>
-        <input type="tel" id="telefono" inputmode="numeric" maxlength="9" pattern="[0-9]{9}" placeholder="987654321" autocomplete="tel" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,9)">
+        <input type="tel" id="telefono" inputmode="numeric" maxlength="9" pattern="9[0-9]{8}" placeholder="987654321" autocomplete="tel" oninput="validarTelefonoVivo(this)">
+        <small id="avisoTelefono" style="display:none;color:#ff6b6b;font-size:12px;margin-top:4px;font-weight:500;">El celular debe empezar con 9 y tener 9 dígitos (ej. 987654321).</small>
 
         <h3>2. Método de pago</h3>
         <div class="metodos" id="metodos">
@@ -719,9 +720,27 @@
   porId("plinCodigo").addEventListener("input", function () { this.value = soloDigitos(this.value); });
 
   // ===== Validación del pago (solo en el navegador) =====
+  function validarTelefonoVivo(el) {
+    el.value = el.value.replace(/[^0-9]/g, "").slice(0, 9);
+    var aviso = porId("avisoTelefono");
+    if (!aviso) return;
+    if (el.value.length > 0 && el.value[0] !== "9") {
+      aviso.textContent = "Advertencia: el número debe empezar con 9 (ej. 987654321).";
+      aviso.style.display = "block";
+      el.style.borderColor = "#ff6b6b";
+    } else if (el.value.length > 0 && el.value.length < 9) {
+      aviso.textContent = "Faltan " + (9 - el.value.length) + " dígitos (deben ser 9 números).";
+      aviso.style.display = "block";
+      el.style.borderColor = "#ff6b6b";
+    } else {
+      aviso.style.display = "none";
+      el.style.borderColor = "";
+    }
+  }
+
   function validarEntrega() {
     if (porId("direccion").value.trim().length < 5) return "Escribe tu dirección de entrega";
-    if (!/^[0-9]{9}$/.test(porId("telefono").value.trim())) return "Ingresa un teléfono válido de 9 dígitos numéricos";
+    if (!/^9[0-9]{8}$/.test(porId("telefono").value.trim())) return "El teléfono debe empezar con 9 y tener 9 dígitos";
     return null;
   }
 
