@@ -669,6 +669,8 @@ html, body {
       text-overflow: ellipsis;
     }
   }
+
+.search{position:relative;display:flex;align-items:center}.search-panel{position:absolute;top:calc(100% + 10px);right:0;width:min(420px,92vw);max-height:400px;overflow-y:auto;background:rgba(14,16,32,.98);border:1px solid rgba(0,179,255,.35);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.65);padding:10px;z-index:1600;display:none}.search-panel.visible{display:block}.search-item{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:8px;border-radius:10px;margin-bottom:6px;background:rgba(255,255,255,.02)}.search-item:hover{background:rgba(0,179,255,.1)}.search-item img{width:48px;height:48px;border-radius:8px;object-fit:cover}.search-item b{display:block;font-size:.88rem;color:#fff}.search-item small{color:#9aa4c7;font-size:.78rem}.search-mini{border:none;border-radius:8px;padding:5px 8px;font-size:.75rem;cursor:pointer;background:var(--grad);color:#fff;font-weight:600}
 </style>
 </head>
 <body>
@@ -700,7 +702,7 @@ html, body {
     </nav>
     <div class="search">
       <input type="text" id="buscador" placeholder="Buscar mouse, teclado, audífonos..." autocomplete="off">
-      <button type="button" class="search-lupa" id="btnLupa" aria-label="Buscar" title="Buscar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
+      <button type="button" class="search-lupa" id="btnLupa" aria-label="Buscar" title="Buscar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>`n      <div class="search-panel" id="panelBusquedaFlotante"></div>
     </div>
     <div class="actions">
       <div class="zona" id="zonaSesion">
@@ -1784,7 +1786,59 @@ html, body {
       gap: 5px !important;
 }
   }
+
+.search{position:relative;display:flex;align-items:center}.search-panel{position:absolute;top:calc(100% + 10px);right:0;width:min(420px,92vw);max-height:400px;overflow-y:auto;background:rgba(14,16,32,.98);border:1px solid rgba(0,179,255,.35);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.65);padding:10px;z-index:1600;display:none}.search-panel.visible{display:block}.search-item{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:8px;border-radius:10px;margin-bottom:6px;background:rgba(255,255,255,.02)}.search-item:hover{background:rgba(0,179,255,.1)}.search-item img{width:48px;height:48px;border-radius:8px;object-fit:cover}.search-item b{display:block;font-size:.88rem;color:#fff}.search-item small{color:#9aa4c7;font-size:.78rem}.search-mini{border:none;border-radius:8px;padding:5px 8px;font-size:.75rem;cursor:pointer;background:var(--grad);color:#fff;font-weight:600}
 </style>
+
+<script>
+(function(){
+  var i = document.getElementById('buscador');
+  var p = document.getElementById('panelBusquedaFlotante');
+  if (!i) return;
+  if (!p) {
+    p = document.createElement('div');
+    p.id = 'panelBusquedaFlotante';
+    p.className = 'search-panel';
+    i.parentNode.appendChild(p);
+  }
+  function pintar(){
+    var q = i.value.trim().toLowerCase();
+    if (!q) {
+      p.classList.remove('visible');
+      p.innerHTML = '';
+      return;
+    }
+    var list = (typeof productos !== 'undefined' && Array.isArray(productos) ? productos : []).filter(function(x){
+      return (x.nombre || '').toLowerCase().indexOf(q) !== -1 ||
+             (x.descripcion || '').toLowerCase().indexOf(q) !== -1;
+    }).slice(0, 6);
+
+    p.innerHTML = list.length ? list.map(function(x){
+      var img = (typeof rutaSegura === 'function' ? rutaSegura(x.imagenUrl) : x.imagenUrl) || '';
+      var pr = typeof dinero === 'function' ? dinero(x.precio) : ('S/ ' + Number(x.precio || 0).toFixed(2));
+      return '<div class="search-item">' +
+        (img ? '<img src="' + img + '" alt="">' : '<div></div>') +
+        '<div><b>' + (x.nombre || '') + '</b><small>' + pr + '</small></div>' +
+        '<button type="button" class="search-mini" data-id="' + x.id + '">Ver</button>' +
+      '</div>';
+    }).join('') : '<div class="search-item"><small>Sin resultados para ' + q + '</small></div>';
+
+    p.querySelectorAll('[data-id]').forEach(function(b){
+      b.onclick = function(){
+        var prod = list.find(function(y){ return String(y.id) === b.getAttribute('data-id'); });
+        p.classList.remove('visible');
+        if (prod && typeof verDetalle === 'function') verDetalle(prod);
+      };
+    });
+    p.classList.add('visible');
+  }
+  i.addEventListener('input', pintar);
+  i.addEventListener('focus', pintar);
+  document.addEventListener('click', function(e){
+    if (!p.contains(e.target) && e.target !== i) p.classList.remove('visible');
+  });
+})();
+</script>
 </body>
 </html>
 
