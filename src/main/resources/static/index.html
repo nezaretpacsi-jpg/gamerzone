@@ -2003,6 +2003,84 @@ html, body {
   }, true);
 })();
 </script>
+<script>
+(function(){
+  if (window.__gzLupaFixBound) return;
+  window.__gzLupaFixBound = true;
+
+  function abrirResultadosDebajo(){
+    var inp = document.getElementById('buscador');
+    var lupa = document.getElementById('btnLupa');
+    var drop = document.getElementById('resultadosRapidos');
+    var flot = document.getElementById('panelBusquedaFlotante');
+    if (!inp) return;
+
+    function renderLista(){
+      var q = (inp.value || '').trim().toLowerCase();
+      var lista = Array.isArray(window.productos) ? window.productos : [];
+      var matches = !q ? lista.slice(0, 6) : lista.filter(function(p){
+        var n = String(p.nombre || '').toLowerCase();
+        var c = String(p.categoriaNombre || '').toLowerCase();
+        var d = String(p.descripcion || '').toLowerCase();
+        return n.indexOf(q) !== -1 || c.indexOf(q) !== -1 || d.indexOf(q) !== -1;
+      }).slice(0, 6);
+
+      var html = matches.length ? matches.map(function(p){
+        var img = typeof rutaSegura === 'function' ? rutaSegura(p.imagenUrl) : (p.imagenUrl || '');
+        var nom = typeof esc === 'function' ? esc(p.nombre) : String(p.nombre || '');
+        var pr = typeof dinero === 'function' ? dinero(p.precio) : ('S/ ' + Number(p.precio || 0).toFixed(2));
+        return '<div class="search-item" data-prod-id="' + String(p.id || '') + '" style="cursor:pointer">' +
+          (img ? '<img src="' + (typeof esc === 'function' ? esc(img) : img) + '" alt="' + nom + '" onerror="this.style.display=\'none\'">' : '<div></div>') +
+          '<div class="search-item-info"><div class="search-item-nombre">' + nom + '</div><div class="search-item-precio">' + pr + '</div></div>' +
+        '</div>';
+      }).join('') : '<div class="search-vacio">No encontramos productos para «' + (typeof esc === 'function' ? esc(inp.value.trim()) : inp.value.trim()) + '».</div>';
+
+      if (drop) {
+        drop.innerHTML = html;
+        drop.classList.add('abierto');
+        drop.style.display = 'block';
+      }
+      if (flot) {
+        flot.innerHTML = html;
+        flot.classList.add('visible');
+        flot.style.display = 'block';
+      }
+
+      document.querySelectorAll('.search-item[data-prod-id]').forEach(function(el){
+        el.addEventListener('click', function(){
+          var id = el.getAttribute('data-prod-id');
+          var prod = lista.find(function(x){ return String(x.id) === String(id); });
+          if (drop) { drop.classList.remove('abierto'); drop.style.display = ''; }
+          if (flot) { flot.classList.remove('visible'); flot.style.display = ''; }
+          if (prod && typeof verDetalle === 'function') verDetalle(prod);
+        });
+      });
+    }
+
+    inp.addEventListener('input', renderLista);
+    inp.addEventListener('focus', function(){ if (inp.value.trim()) renderLista(); });
+    if (lupa) {
+      lupa.addEventListener('click', function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        renderLista();
+      });
+    }
+    document.addEventListener('click', function(e){
+      if (!e.target.closest('.search')) {
+        if (drop) { drop.classList.remove('abierto'); drop.style.display = ''; }
+        if (flot) { flot.classList.remove('visible'); flot.style.display = ''; }
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', abrirResultadosDebajo);
+  } else {
+    abrirResultadosDebajo();
+  }
+})();
+</script>
 </body>
 </html>
 
