@@ -535,9 +535,19 @@
     <label>Teléfono *
       <input type="text" id="cfgTelefono" required style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:var(--card);color:var(--text);border:1px solid var(--line)">
     </label>
-    <label>Ubicación *
+        <label>Ubicación *
       <input type="text" id="cfgUbicacion" required style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:var(--card);color:var(--text);border:1px solid var(--line)">
     </label>
+    <div style="margin-top:6px;padding:12px;border-radius:10px;border:1px solid rgba(56,189,248,.28);background:rgba(56,189,248,.06);display:grid;gap:10px;">
+      <strong style="font-size:.92rem;color:#7dd3fc;">Barra Departamentos y Cintillo (Portada)</strong>
+      <label style="display:flex;align-items:center;gap:8px;font-size:.88rem;cursor:pointer;">
+        <input type="checkbox" id="cfgBarraAmazonActiva" checked>
+        Mostrar barra «Todo / Departamentos» y cintillo superior en la tienda
+      </label>
+      <label style="font-size:.88rem;">Mensaje del cintillo informativo
+        <input type="text" id="cfgCintilloAmazon" maxlength="140" placeholder="Ej. Envíos rápidos en Arequipa: Delivery gratis desde S/ 200." style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:var(--card);color:var(--text);border:1px solid var(--line)">
+      </label>
+    </div>
     <div id="msgConfigAdmin" style="font-size:.9rem"></div>
     <button type="submit" class="btn">Guardar datos de contacto</button>
   </form>
@@ -1522,6 +1532,8 @@
     if (document.getElementById("cfgCorreo")) document.getElementById("cfgCorreo").value = cfg.correo || "";
     if (document.getElementById("cfgTelefono")) document.getElementById("cfgTelefono").value = cfg.telefono || "";
     if (document.getElementById("cfgUbicacion")) document.getElementById("cfgUbicacion").value = cfg.ubicacion || "";
+    if (document.getElementById("cfgCintilloAmazon")) document.getElementById("cfgCintilloAmazon").value = localStorage.getItem("gz_amz_cintillo") || "Envíos rápidos en Arequipa: Delivery gratis en pedidos mayores a S/ 200.";
+    if (document.getElementById("cfgBarraAmazonActiva")) document.getElementById("cfgBarraAmazonActiva").checked = localStorage.getItem("gz_amz_activo") !== "0";
   }
 
   document.querySelectorAll(".nav-btn").forEach(function (btn) {
@@ -1549,6 +1561,10 @@
             ubicacion: document.getElementById("cfgUbicacion").value.trim()
           }
         });
+        try {
+          if (document.getElementById("cfgCintilloAmazon")) localStorage.setItem("gz_amz_cintillo", document.getElementById("cfgCintilloAmazon").value.trim());
+          if (document.getElementById("cfgBarraAmazonActiva")) localStorage.setItem("gz_amz_activo", document.getElementById("cfgBarraAmazonActiva").checked ? "1" : "0");
+        } catch (e) {}
         if (msg) {
           msg.textContent = (res && res.ok)
             ? "Datos de contacto guardados correctamente."

@@ -672,6 +672,177 @@ html, body {
 
 .search{position:relative;display:flex;align-items:center}.search-panel{position:absolute;top:calc(100% + 10px);right:0;width:min(420px,92vw);max-height:400px;overflow-y:auto;background:rgba(14,16,32,.98);border:1px solid rgba(0,179,255,.35);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.65);padding:10px;z-index:1600;display:none}.search-panel.visible{display:block}.search-item{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:8px;border-radius:10px;margin-bottom:6px;background:rgba(255,255,255,.02)}.search-item:hover{background:rgba(0,179,255,.1)}.search-item img{width:48px;height:48px;border-radius:8px;object-fit:cover}.search-item b{display:block;font-size:.88rem;color:#fff}.search-item small{color:#9aa4c7;font-size:.78rem}.search-mini{border:none;border-radius:8px;padding:5px 8px;font-size:.75rem;cursor:pointer;background:var(--grad);color:#fff;font-weight:600}
 </style>
+<style id="estilosAmazonNav">
+  .amz-subbar {
+    background: #13192e;
+    border-top: 1px solid rgba(255,255,255,.07);
+    border-bottom: 1px solid rgba(255,255,255,.09);
+    color: #e2e8f0;
+    font-size: 13.5px;
+  }
+  .amz-subbar-inner {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 6px 0;
+    scrollbar-width: none;
+  }
+  .amz-subbar-inner::-webkit-scrollbar { display: none; }
+  .amz-btn-todo {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #fff;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .2s;
+  }
+  .amz-btn-todo:hover { background: rgba(56, 189, 248, 0.26); }
+  .amz-link {
+    background: transparent;
+    border: 1px solid transparent;
+    color: #cbd5e1;
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    text-decoration: none;
+    font-size: 13px;
+    transition: border-color .15s, color .15s;
+  }
+  .amz-link:hover {
+    border-color: rgba(255,255,255,.28);
+    color: #fff;
+  }
+  .amz-ubicacion-pill {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #93c5fd;
+    font-size: 12.5px;
+    white-space: nowrap;
+    padding-left: 10px;
+  }
+  .amz-cintillo {
+    background: linear-gradient(90deg, rgba(14,165,233,.16), rgba(99,102,241,.18));
+    border-bottom: 1px solid rgba(56,189,248,.22);
+    color: #e0f2fe;
+    font-size: 12.8px;
+    padding: 7px 0;
+  }
+  .amz-cintillo-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .amz-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 7, 18, 0.74);
+    z-index: 9998;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .amz-backdrop.abierto { opacity: 1; pointer-events: auto; }
+  .amz-drawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 330px;
+    max-width: 86vw;
+    background: #0d1224;
+    border-right: 1px solid rgba(255,255,255,.12);
+    z-index: 9999;
+    transform: translateX(-102%);
+    transition: transform .26s cubic-bezier(.22,1,.36,1);
+    display: flex;
+    flex-direction: column;
+    color: #f1f5f9;
+  }
+  .amz-drawer.abierto { transform: translateX(0); }
+  .amz-drawer-head {
+    background: linear-gradient(135deg, #17203d, #0f172a);
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+  }
+  .amz-drawer-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 15.5px;
+    color: #fff;
+    text-decoration: none;
+  }
+  .amz-drawer-close {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.16);
+    color: #fff;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .amz-drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 0 24px;
+  }
+  .amz-sec-titulo {
+    padding: 12px 20px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: #38bdf8;
+  }
+  .amz-item {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    color: #e2e8f0;
+    padding: 11px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background .15s;
+  }
+  .amz-item:hover { background: rgba(56,189,248,.13); color: #fff; }
+  .amz-sep { height: 1px; background: rgba(255,255,255,.08); margin: 8px 0; }
+  .amz-back {
+    width: 100%;
+    background: rgba(56,189,248,.1);
+    border: 0;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+    color: #7dd3fc;
+    padding: 12px 20px;
+    font-weight: 700;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+</style>
 </head>
 <body>
 
@@ -716,6 +887,43 @@ html, body {
     </div>
   </div>
 </header>
+
+<div class="amz-subbar" id="amzSubHeader">
+  <div class="container amz-subbar-inner">
+    <button type="button" class="amz-btn-todo" id="btnAbrirTodoAmz" aria-label="Abrir menú de departamentos">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      Todo
+    </button>
+    <button type="button" class="amz-link" data-amz-filtro="ofertas">Ofertas del Día</button>
+    <button type="button" class="amz-link" data-amz-filtro="destacados">Más Destacados</button>
+    <a href="catalogo.html" class="amz-link">Catálogo Completo</a>
+    <a href="setup.html" class="amz-link">Arma tu Setup</a>
+    <span id="amzCatsRapidas" style="display:inline-flex;gap:4px;"></span>
+    <span class="amz-ubicacion-pill" id="amzUbicacionTexto">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      Enviar a Arequipa, Perú
+    </span>
+  </div>
+</div>
+
+<div class="amz-cintillo" id="amzCintilloBar">
+  <div class="container amz-cintillo-inner">
+    <span id="amzCintilloTexto"><b>Envíos rápidos en Arequipa:</b> Delivery gratis en pedidos mayores a S/ 200.</span>
+    <a href="catalogo.html" style="color:#38bdf8;font-weight:600;text-decoration:none;white-space:nowrap;">Ver ofertas &rarr;</a>
+  </div>
+</div>
+
+<div class="amz-backdrop" id="amzBackdrop"></div>
+<aside class="amz-drawer" id="amzDrawer" aria-hidden="true">
+  <div class="amz-drawer-head">
+    <a href="login.html" class="amz-drawer-user" id="amzSaludoUsuario">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Hola, Identifícate</span>
+    </a>
+    <button type="button" class="amz-drawer-close" id="btnCerrarTodoAmz" aria-label="Cerrar menú">&times;</button>
+  </div>
+  <div class="amz-drawer-body" id="amzDrawerBody"></div>
+</aside>
 
 <main>
   <div class="hero" id="inicio">
@@ -2044,6 +2252,179 @@ html, body {
   } else {
     abrirResultadosDebajo();
   }
+})();
+</script>
+<script id="scriptAmazonNav">
+(function () {
+  var amzCategorias = [];
+  var amzProductos = [];
+
+  function escAmz(s) {
+    return String(s || "").replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function aplicarConfigAmazon() {
+    var cintilloBar = document.getElementById("amzCintilloBar");
+    var cintilloTxt = document.getElementById("amzCintilloTexto");
+    var subBar = document.getElementById("amzSubHeader");
+    try {
+      var activo = localStorage.getItem("gz_amz_activo");
+      var texto = localStorage.getItem("gz_amz_cintillo");
+      if (subBar && activo === "0") subBar.style.display = "none";
+      if (cintilloBar) {
+        if (activo === "0") {
+          cintilloBar.style.display = "none";
+        } else if (texto && texto.trim()) {
+          cintilloTxt.textContent = texto.trim();
+        }
+      }
+    } catch (e) {}
+
+    fetch("/api/public/configuracion", { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (cfg) {
+        if (cfg && cfg.ubicacion && document.getElementById("amzUbicacionTexto")) {
+          document.getElementById("amzUbicacionTexto").lastChild.textContent = " Enviar a " + cfg.ubicacion;
+        }
+      }).catch(function () {});
+
+    fetch("/api/auth/me", { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (u) {
+        var el = document.getElementById("amzSaludoUsuario");
+        if (el && u && u.nombre) {
+          el.href = u.rol === "ADMIN" ? "/admin/panel.html" : "/cliente/pedidos.html";
+          el.querySelector("span").textContent = "Hola, " + u.nombre;
+        }
+      }).catch(function () {});
+  }
+
+  function navegarFiltroAmazon(tipo, valor) {
+    cerrarDrawerAmazon();
+    if (tipo === "ofertas") {
+      window.location.href = "catalogo.html?filtro=descuento";
+    } else if (tipo === "destacados") {
+      window.location.href = "catalogo.html?filtro=destacados";
+    } else if (tipo === "categoria") {
+      window.location.href = "catalogo.html?categoria=" + encodeURIComponent(valor);
+    } else if (tipo === "categoria_oferta") {
+      window.location.href = "catalogo.html?categoria=" + encodeURIComponent(valor) + "&filtro=descuento";
+    }
+  }
+
+  function renderMenuPrincipal() {
+    var body = document.getElementById("amzDrawerBody");
+    if (!body) return;
+    var ofertasCount = amzProductos.filter(function (p) { return Number(p.descuento || 0) > 0; }).length;
+    var destCount = amzProductos.filter(function (p) { return p.destacado; }).length;
+
+    var html =
+      '<div class="amz-sec-titulo">Tendencias y Ofertas</div>' +
+      '<button type="button" class="amz-item" data-nav="ofertas"><span>Ofertas del Día (' + ofertasCount + ')</span><span>&rsaquo;</span></button>' +
+      '<button type="button" class="amz-item" data-nav="destacados"><span>Más Destacados (' + destCount + ')</span><span>&rsaquo;</span></button>' +
+      '<a href="setup.html" class="amz-item"><span>Arma tu Setup</span><span>&rsaquo;</span></a>' +
+      '<div class="amz-sep"></div>' +
+      '<div class="amz-sec-titulo">Buscar por Departamento</div>';
+
+    if (!amzCategorias.length) {
+      html += '<div style="padding:10px 20px;color:#94a3b8;font-size:13px;">Cargando departamentos...</div>';
+    } else {
+      amzCategorias.forEach(function (c) {
+        html += '<button type="button" class="amz-item" data-cat-id="' + escAmz(c.id) + '" data-cat-nombre="' + escAmz(c.nombre) + '">' +
+          '<span>' + escAmz(c.nombre) + '</span><span>&rsaquo;</span></button>';
+      });
+    }
+
+    html +=
+      '<div class="amz-sep"></div>' +
+      '<div class="amz-sec-titulo">Ayuda y Cuenta</div>' +
+      '<a href="/cliente/pedidos.html" class="amz-item"><span>Mis Pedidos</span><span>&rsaquo;</span></a>' +
+      '<a href="/cliente/carrito.html" class="amz-item"><span>Mi Carrito</span><span>&rsaquo;</span></a>';
+
+    body.innerHTML = html;
+
+    body.querySelectorAll("[data-nav]").forEach(function (btn) {
+      btn.onclick = function () { navegarFiltroAmazon(btn.getAttribute("data-nav")); };
+    });
+    body.querySelectorAll("[data-cat-id]").forEach(function (btn) {
+      btn.onclick = function () {
+        renderSubMenuCategoria(btn.getAttribute("data-cat-id"), btn.getAttribute("data-cat-nombre"));
+      };
+    });
+  }
+
+  function renderSubMenuCategoria(catId, catNombre) {
+    var body = document.getElementById("amzDrawerBody");
+    if (!body) return;
+    var prodsCat = amzProductos.filter(function (p) {
+      return String(p.categoriaId || (p.categoria && p.categoria.id) || "") === String(catId);
+    });
+
+    var html =
+      '<button type="button" class="amz-back" id="btnVolverMenuAmz">&larr; MENÚ PRINCIPAL</button>' +
+      '<div class="amz-sec-titulo">' + escAmz(catNombre) + ' (' + prodsCat.length + ')</div>' +
+      '<button type="button" class="amz-item" id="btnVerTodoCat"><span>Ver todo en ' + escAmz(catNombre) + '</span><span>&rsaquo;</span></button>' +
+      '<button type="button" class="amz-item" id="btnOfertaCat"><span>Ofertas en ' + escAmz(catNombre) + '</span><span>&rsaquo;</span></button>' +
+      '<div class="amz-sep"></div>' +
+      '<div class="amz-sec-titulo">Productos destacados</div>';
+
+    if (!prodsCat.length) {
+      html += '<div style="padding:10px 20px;color:#94a3b8;font-size:13px;">Aún no hay productos en esta categoría.</div>';
+    } else {
+      prodsCat.slice(0, 8).forEach(function (p) {
+        html += '<a href="producto.html?id=' + escAmz(p.id) + '" class="amz-item"><span>' + escAmz(p.nombre) + '</span><span>S/ ' + Number(p.precioFinal || p.precio || 0).toFixed(2) + '</span></a>';
+      });
+    }
+
+    body.innerHTML = html;
+    document.getElementById("btnVolverMenuAmz").onclick = renderMenuPrincipal;
+    document.getElementById("btnVerTodoCat").onclick = function () { navegarFiltroAmazon("categoria", catId); };
+    document.getElementById("btnOfertaCat").onclick = function () { navegarFiltroAmazon("categoria_oferta", catId); };
+  }
+
+  function abrirDrawerAmazon() {
+    renderMenuPrincipal();
+    document.getElementById("amzDrawer").classList.add("abierto");
+    document.getElementById("amzBackdrop").classList.add("abierto");
+  }
+
+  function cerrarDrawerAmazon() {
+    document.getElementById("amzDrawer").classList.remove("abierto");
+    document.getElementById("amzBackdrop").classList.remove("abierto");
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    aplicarConfigAmazon();
+    var btnAbrir = document.getElementById("btnAbrirTodoAmz");
+    var btnCerrar = document.getElementById("btnCerrarTodoAmz");
+    var backdrop = document.getElementById("amzBackdrop");
+    if (btnAbrir) btnAbrir.onclick = abrirDrawerAmazon;
+    if (btnCerrar) btnCerrar.onclick = cerrarDrawerAmazon;
+    if (backdrop) backdrop.onclick = cerrarDrawerAmazon;
+
+    document.querySelectorAll("[data-amz-filtro]").forEach(function (b) {
+      b.onclick = function () { navegarFiltroAmazon(b.getAttribute("data-amz-filtro")); };
+    });
+
+    Promise.all([
+      fetch("/api/public/categorias").then(function (r) { return r.ok ? r.json() : []; }),
+      fetch("/api/public/productos").then(function (r) { return r.ok ? r.json() : []; })
+    ]).then(function (res) {
+      amzCategorias = Array.isArray(res[0]) ? res[0] : [];
+      amzProductos = Array.isArray(res[1]) ? res[1] : [];
+      var contRapidas = document.getElementById("amzCatsRapidas");
+      if (contRapidas) {
+        contRapidas.innerHTML = amzCategorias.slice(0, 5).map(function (c) {
+          return '<button type="button" class="amz-link" data-quick-cat="' + escAmz(c.id) + '">' + escAmz(c.nombre) + '</button>';
+        }).join("");
+        contRapidas.querySelectorAll("[data-quick-cat]").forEach(function (b) {
+          b.onclick = function () { navegarFiltroAmazon("categoria", b.getAttribute("data-quick-cat")); };
+        });
+      }
+    }).catch(function () {});
+  });
 })();
 </script>
 </body>
