@@ -894,14 +894,13 @@ html, body {
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       Todo
     </button>
-    <button type="button" class="amz-link" data-amz-filtro="ofertas">Ofertas del Día</button>
-    <button type="button" class="amz-link" data-amz-filtro="destacados">Más Destacados</button>
-    <a href="catalogo.html" class="amz-link">Catálogo Completo</a>
-    <a href="setup.html" class="amz-link">Arma tu Setup</a>
-    <span id="amzCatsRapidas" style="display:inline-flex;gap:4px;"></span>
-    <span class="amz-ubicacion-pill" id="amzUbicacionTexto">
+    <button type="button" class="amz-link" data-amz-filtro="ofertas">Ofertas Flash</button>
+    <button type="button" class="amz-link" data-amz-filtro="destacados">Lo Más Vendido</button>
+    <button type="button" class="amz-link" data-amz-filtro="nuevos">Recién Llegados</button>
+    <a href="#footerContacto" class="amz-link">Soporte y Garantía</a>
+    <span class="amz-ubicacion-pill" id="amzUbicacionTexto" style="flex-shrink:0;">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-      Enviar a Arequipa, Perú
+      <span>Enviar a Arequipa</span>
     </span>
   </div>
 </div>
@@ -2265,6 +2264,13 @@ html, body {
     });
   }
 
+  function tieneDescuento(p) {
+    var d = Number(p.descuento || p.porcentajeDescuento || 0);
+    var pOrig = Number(p.precio || 0);
+    var pFinal = Number(p.precioFinal || pOrig);
+    return d > 0 || (pOrig > 0 && pFinal < pOrig);
+  }
+
   function aplicarConfigAmazon() {
     var cintilloBar = document.getElementById("amzCintilloBar");
     var cintilloTxt = document.getElementById("amzCintilloTexto");
@@ -2285,8 +2291,10 @@ html, body {
     fetch("/api/public/configuracion", { credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (cfg) {
-        if (cfg && cfg.ubicacion && document.getElementById("amzUbicacionTexto")) {
-          document.getElementById("amzUbicacionTexto").lastChild.textContent = " Enviar a " + cfg.ubicacion;
+        var spanUbi = document.querySelector("#amzUbicacionTexto span");
+        if (cfg && cfg.ubicacion && spanUbi) {
+          var ciudad = cfg.ubicacion.split(",")[0].trim();
+          spanUbi.textContent = "Enviar a " + (ciudad || cfg.ubicacion);
         }
       }).catch(function () {});
 
@@ -2307,6 +2315,8 @@ html, body {
       window.location.href = "catalogo.html?filtro=descuento";
     } else if (tipo === "destacados") {
       window.location.href = "catalogo.html?filtro=destacados";
+    } else if (tipo === "nuevos") {
+      window.location.href = "catalogo.html";
     } else if (tipo === "categoria") {
       window.location.href = "catalogo.html?categoria=" + encodeURIComponent(valor);
     } else if (tipo === "categoria_oferta") {
@@ -2317,33 +2327,38 @@ html, body {
   function renderMenuPrincipal() {
     var body = document.getElementById("amzDrawerBody");
     if (!body) return;
-    var ofertasCount = amzProductos.filter(function (p) { return Number(p.descuento || 0) > 0; }).length;
+    var ofertasCount = amzProductos.filter(tieneDescuento).length;
     var destCount = amzProductos.filter(function (p) { return p.destacado; }).length;
 
     var html =
-      '<div class="amz-sec-titulo">Tendencias y Ofertas</div>' +
-      '<button type="button" class="amz-item" data-nav="ofertas"><span>Ofertas del Día (' + ofertasCount + ')</span><span>&rsaquo;</span></button>' +
-      '<button type="button" class="amz-item" data-nav="destacados"><span>Más Destacados (' + destCount + ')</span><span>&rsaquo;</span></button>' +
-      '<a href="setup.html" class="amz-item"><span>Arma tu Setup</span><span>&rsaquo;</span></a>' +
+      '<div class="amz-sec-titulo">Colecciones Especiales</div>' +
+      '<button type="button" class="amz-item" data-nav="ofertas"><span>Ofertas Flash (' + ofertasCount + ')</span><span>&rsaquo;</span></button>' +
+      '<button type="button" class="amz-item" data-nav="destacados"><span>Lo Más Vendido (' + destCount + ')</span><span>&rsaquo;</span></button>' +
+      '<button type="button" class="amz-item" data-nav="nuevos"><span>Recién Llegados</span><span>&rsaquo;</span></button>' +
       '<div class="amz-sep"></div>' +
-      '<div class="amz-sec-titulo">Buscar por Departamento</div>';
+      '<div class="amz-sec-titulo">Explorar por Departamento</div>';
 
     if (!amzCategorias.length) {
       html += '<div style="padding:10px 20px;color:#94a3b8;font-size:13px;">Cargando departamentos...</div>';
     } else {
       amzCategorias.forEach(function (c) {
+        var totalCat = amzProductos.filter(function (p) {
+          return String(p.categoriaId || (p.categoria && p.categoria.id) || "") === String(c.id);
+        }).length;
         html += '<button type="button" class="amz-item" data-cat-id="' + escAmz(c.id) + '" data-cat-nombre="' + escAmz(c.nombre) + '">' +
-          '<span>' + escAmz(c.nombre) + '</span><span>&rsaquo;</span></button>';
+          '<span>' + escAmz(c.nombre) + ' <small style="color:#64748b;">(' + totalCat + ')</small></span><span>&rsaquo;</span></button>';
       });
     }
 
     html +=
       '<div class="amz-sep"></div>' +
-      '<div class="amz-sec-titulo">Ayuda y Cuenta</div>' +
-      '<a href="/cliente/pedidos.html" class="amz-item"><span>Mis Pedidos</span><span>&rsaquo;</span></a>' +
-      '<a href="/cliente/carrito.html" class="amz-item"><span>Mi Carrito</span><span>&rsaquo;</span></a>';
+      '<div class="amz-sec-titulo">Servicio al Cliente</div>' +
+      '<a href="#footerContacto" class="amz-item" id="amzLinkSoporte"><span>Garantía y Contacto</span><span>&rsaquo;</span></a>';
 
     body.innerHTML = html;
+
+    var linkSop = document.getElementById("amzLinkSoporte");
+    if (linkSop) linkSop.onclick = cerrarDrawerAmazon;
 
     body.querySelectorAll("[data-nav]").forEach(function (btn) {
       btn.onclick = function () { navegarFiltroAmazon(btn.getAttribute("data-nav")); };
@@ -2365,13 +2380,13 @@ html, body {
     var html =
       '<button type="button" class="amz-back" id="btnVolverMenuAmz">&larr; MENÚ PRINCIPAL</button>' +
       '<div class="amz-sec-titulo">' + escAmz(catNombre) + ' (' + prodsCat.length + ')</div>' +
-      '<button type="button" class="amz-item" id="btnVerTodoCat"><span>Ver todo en ' + escAmz(catNombre) + '</span><span>&rsaquo;</span></button>' +
-      '<button type="button" class="amz-item" id="btnOfertaCat"><span>Ofertas en ' + escAmz(catNombre) + '</span><span>&rsaquo;</span></button>' +
+      '<button type="button" class="amz-item" id="btnVerTodoCat"><span>Explorar todo el departamento</span><span>&rsaquo;</span></button>' +
+      '<button type="button" class="amz-item" id="btnOfertaCat"><span>Promociones disponibles</span><span>&rsaquo;</span></button>' +
       '<div class="amz-sep"></div>' +
-      '<div class="amz-sec-titulo">Productos destacados</div>';
+      '<div class="amz-sec-titulo">Equipos en esta sección</div>';
 
     if (!prodsCat.length) {
-      html += '<div style="padding:10px 20px;color:#94a3b8;font-size:13px;">Aún no hay productos en esta categoría.</div>';
+      html += '<div style="padding:10px 20px;color:#94a3b8;font-size:13px;">Aún no hay equipos registrados aquí.</div>';
     } else {
       prodsCat.slice(0, 8).forEach(function (p) {
         html += '<a href="producto.html?id=' + escAmz(p.id) + '" class="amz-item"><span>' + escAmz(p.nombre) + '</span><span>S/ ' + Number(p.precioFinal || p.precio || 0).toFixed(2) + '</span></a>';
@@ -2414,15 +2429,6 @@ html, body {
     ]).then(function (res) {
       amzCategorias = Array.isArray(res[0]) ? res[0] : [];
       amzProductos = Array.isArray(res[1]) ? res[1] : [];
-      var contRapidas = document.getElementById("amzCatsRapidas");
-      if (contRapidas) {
-        contRapidas.innerHTML = amzCategorias.slice(0, 5).map(function (c) {
-          return '<button type="button" class="amz-link" data-quick-cat="' + escAmz(c.id) + '">' + escAmz(c.nombre) + '</button>';
-        }).join("");
-        contRapidas.querySelectorAll("[data-quick-cat]").forEach(function (b) {
-          b.onclick = function () { navegarFiltroAmazon("categoria", b.getAttribute("data-quick-cat")); };
-        });
-      }
     }).catch(function () {});
   });
 })();
