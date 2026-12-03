@@ -383,6 +383,7 @@
     <button class="nav-btn activo" data-vista="resumen"><svg class="ic"><use href="#i-chart"/></svg>Resumen</button>
     <button class="nav-btn" data-vista="pedidos"><svg class="ic"><use href="#i-orders"/></svg>Pedidos</button>
     <button class="nav-btn" data-vista="productos"><svg class="ic"><use href="#i-box"/></svg>Productos</button>
+    <button class="nav-btn" data-vista="recien-llegados"><svg class="ic"><use href="#i-box"/></svg>Recién Llegados (Hoy)</button>
     <button class="nav-btn" data-vista="categorias"><svg class="ic"><use href="#i-folder"/></svg>Categorías</button>
     <button class="nav-btn" data-vista="usuarios"><svg class="ic"><use href="#i-users"/></svg>Usuarios</button>
     <button class="nav-btn" data-vista="comentarios">Comentarios</button>
@@ -521,6 +522,44 @@
     <button class="btn btn-sec" id="btnActualizarComentarios">Actualizar</button>
   </div>
   <div id="listaAdminComentarios"><p class="vacio">Cargando comentarios...</p></div>
+</section>
+
+<!-- ===== RECIEN LLEGADOS (HOY) ===== -->
+<section class="seccion" id="vista-recien-llegados">
+  <div class="cab-sec">
+    <h1>Recién Llegados (Ingresos de Hoy)</h1>
+  </div>
+  <p style="color:var(--muted);margin-top:-6px;margin-bottom:18px;">Publica un producto nuevo del día o selecciona qué productos existentes aparecen en el panel <b>Recién Llegados</b> de la portada.</p>
+
+  <div style="display:grid;grid-template-columns:minmax(290px,1fr) minmax(0,1.4fr);gap:20px;align-items:start;">
+    <form id="formNuevoHoyAdmin" style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:11px;">
+      <h3 style="margin:0 0 4px;font-size:1.05rem;">Registrar nuevo ingreso del día</h3>
+      <label style="font-size:.86rem;">Nombre del producto *
+        <input type="text" id="nhNombre" required maxlength="120" placeholder="Ej. Teclado Mecánico RGB 65%" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:var(--bg);color:var(--text);border:1px solid var(--line)">
+      </label>
+      <label style="font-size:.86rem;">Categoría *
+        <select id="nhCategoria" required style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:var(--bg);color:var(--text);border:1px solid var(--line)"></select>
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <label style="font-size:.86rem;">Precio (S/) *
+          <input type="number" id="nhPrecio" required min="1" step="0.01" placeholder="149.90" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:var(--bg);color:var(--text);border:1px solid var(--line)">
+        </label>
+        <label style="font-size:.86rem;">Stock inicial *
+          <input type="number" id="nhStock" required min="1" value="10" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:var(--bg);color:var(--text);border:1px solid var(--line)">
+        </label>
+      </div>
+      <label style="font-size:.86rem;">Descripción breve
+        <input type="text" id="nhDescripcion" maxlength="220" placeholder="Switches red, iluminación RGB..." style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:var(--bg);color:var(--text);border:1px solid var(--line)">
+      </label>
+      <button type="submit" class="btn-primario" style="margin-top:4px;">+ Publicar en Recién Llegados</button>
+      <div id="msgNuevoHoy" style="font-size:.85rem;"></div>
+    </form>
+
+    <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;">
+      <h3 style="margin:0 0 12px;font-size:1.05rem;">Productos marcados como ingreso de hoy</h3>
+      <div id="listaRecienLlegadosAdmin" style="display:grid;gap:8px;max-height:420px;overflow-y:auto;"></div>
+    </div>
+  </div>
 </section>
 
 <!-- ===== CONFIGURACION DE CONTACTO ===== -->
@@ -1680,6 +1719,95 @@
     }
   });
 })();
+  function obtenerIdsHoyAdmin() {
+    var hoy = new Date().toISOString().slice(0, 10);
+    try {
+      var raw = JSON.parse(localStorage.getItem("gz_recien_llegados_hoy") || "{}");
+      if (raw && raw.fecha === hoy && Array.isArray(raw.ids)) return raw.ids.map(String);
+    } catch (e) {}
+    return [];
+  }
+
+  function guardarIdsHoyAdmin(ids) {
+    var hoy = new Date().toISOString().slice(0, 10);
+    localStorage.setItem("gz_recien_llegados_hoy", JSON.stringify({ fecha: hoy, ids: ids }));
+  }
+
+  function renderVistaRecienLlegados() {
+    var selCat = document.getElementById("nhCategoria");
+    if (selCat && Array.isArray(categorias)) {
+      selCat.innerHTML = categorias.map(function (c) {
+        return '<option value="' + c.id + '">' + esc(c.nombre) + '</option>';
+      }).join("");
+    }
+    var cont = document.getElementById("listaRecienLlegadosAdmin");
+    if (!cont) return;
+    var marcados = obtenerIdsHoyAdmin();
+    if (!Array.isArray(productos) || !productos.length) {
+      cont.innerHTML = '<p class="vacio">No hay productos registrados todavía.</p>';
+      return;
+    }
+    cont.innerHTML = productos.map(function (p) {
+      var activo = marcados.indexOf(String(p.id)) !== -1;
+      return '<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid ' + (activo ? 'rgba(74,222,128,.45)' : 'var(--line)') + ';cursor:pointer;">' +
+        '<div><b>' + esc(p.nombre) + '</b><div style="font-size:12px;color:var(--muted);">S/ ' + Number(p.precio || 0).toFixed(2) + ' &bull; Stock: ' + (p.stock || 0) + '</div></div>' +
+        '<input type="checkbox" data-toggle-hoy="' + p.id + '" ' + (activo ? 'checked' : '') + ' style="width:18px;height:18px;accent-color:#22c55e;">' +
+      '</label>';
+    }).join("");
+
+    cont.querySelectorAll("[data-toggle-hoy]").forEach(function (chk) {
+      chk.onchange = function () {
+        var id = String(chk.getAttribute("data-toggle-hoy"));
+        var lista = obtenerIdsHoyAdmin();
+        if (chk.checked) {
+          if (lista.indexOf(id) === -1) lista.push(id);
+        } else {
+          lista = lista.filter(function (x) { return x !== id; });
+        }
+        guardarIdsHoyAdmin(lista);
+        renderVistaRecienLlegados();
+        aviso("Lista de Recién Llegados actualizada");
+      };
+    });
+  }
+
+  document.querySelectorAll(".nav-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (btn.dataset.vista === "recien-llegados") renderVistaRecienLlegados();
+    });
+  });
+
+  var formNh = document.getElementById("formNuevoHoyAdmin");
+  if (formNh) {
+    formNh.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var msg = document.getElementById("msgNuevoHoy");
+      msg.textContent = "Publicando ingreso...";
+      var cuerpo = {
+        nombre: document.getElementById("nhNombre").value.trim(),
+        categoriaId: Number(document.getElementById("nhCategoria").value),
+        precio: Number(document.getElementById("nhPrecio").value),
+        stock: Number(document.getElementById("nhStock").value),
+        descripcion: document.getElementById("nhDescripcion").value.trim() || "Nuevo ingreso GamerZone.",
+        destacado: true,
+        activo: true
+      };
+      var r = await api("/api/admin/productos", { metodo: "POST", cuerpo: cuerpo });
+      if (r && r.ok && r.datos) {
+        var lista = obtenerIdsHoyAdmin();
+        lista.push(String(r.datos.id));
+        guardarIdsHoyAdmin(lista);
+        formNh.reset();
+        msg.style.color = "#4ade80";
+        msg.textContent = "Producto creado y añadido a Recién Llegados (Hoy).";
+        await cargarProductos();
+        renderVistaRecienLlegados();
+      } else {
+        msg.style.color = "#fb7185";
+        msg.textContent = (r && r.datos && r.datos.error) || "No se pudo publicar el producto.";
+      }
+    });
+  }
 </script>
 </body>
 </html>

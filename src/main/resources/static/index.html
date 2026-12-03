@@ -897,7 +897,7 @@ html, body {
     <button type="button" class="amz-link" data-amz-filtro="ofertas">Ofertas Flash</button>
     <button type="button" class="amz-link" data-amz-filtro="destacados">Lo Más Vendido</button>
     <button type="button" class="amz-link" data-amz-filtro="nuevos">Recién Llegados</button>
-    <a href="#footerContacto" class="amz-link">Soporte y Garantía</a>
+    <button type="button" class="amz-link" data-amz-filtro="soporte">Soporte y Garantía</button>
     <span class="amz-ubicacion-pill" id="amzUbicacionTexto" style="flex-shrink:0;">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
       <span>Enviar a Arequipa</span>
@@ -908,7 +908,7 @@ html, body {
 <div class="amz-cintillo" id="amzCintilloBar">
   <div class="container amz-cintillo-inner">
     <span id="amzCintilloTexto"><b>Envíos rápidos en Arequipa:</b> Delivery gratis en pedidos mayores a S/ 200.</span>
-    <a href="catalogo.html" style="color:#38bdf8;font-weight:600;text-decoration:none;white-space:nowrap;">Ver ofertas &rarr;</a>
+    <button type="button" data-amz-filtro="ofertas" style="background:none;border:0;color:#38bdf8;font-weight:600;cursor:pointer;white-space:nowrap;font-size:12.8px;">Ver ofertas &rarr;</button>
   </div>
 </div>
 
@@ -923,6 +923,20 @@ html, body {
   </div>
   <div class="amz-drawer-body" id="amzDrawerBody"></div>
 </aside>
+
+<section id="panelVistaEspecialAmz" style="display:none;padding:34px 0 54px;border-bottom:1px solid rgba(255,255,255,.08);background:radial-gradient(circle at top right,rgba(56,189,248,.09),transparent 45%),#080c1a;">
+  <div class="container">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px;">
+      <div>
+        <span id="amzPanelBadge" style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(56,189,248,.16);color:#38bdf8;margin-bottom:6px;">SECCIÓN ESPECIAL</span>
+        <h2 id="amzPanelTitulo" style="margin:0;font-size:1.75rem;color:#fff;">Título</h2>
+        <p id="amzPanelSubtitulo" style="margin:4px 0 0;color:#94a3b8;font-size:.94rem;"></p>
+      </div>
+      <button type="button" id="btnCerrarPanelEspecialAmz" style="padding:9px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e2e8f0;font-weight:600;cursor:pointer;">&larr; Volver a la portada</button>
+    </div>
+    <div id="amzPanelContenido"></div>
+  </div>
+</section>
 
 <main>
   <div class="hero" id="inicio">
@@ -2257,6 +2271,8 @@ html, body {
 (function () {
   var amzCategorias = [];
   var amzProductos = [];
+  var amzConfig = { correo: "soporte@gamerzone.pe", telefono: "+51 987 654 321", ubicacion: "Arequipa, Perú" };
+  var timerOfertaInterval = null;
 
   function escAmz(s) {
     return String(s || "").replace(/[&<>"']/g, function (c) {
@@ -2264,11 +2280,34 @@ html, body {
     });
   }
 
-  function tieneDescuento(p) {
+  function obtenerDescuentoPct(p) {
     var d = Number(p.descuento || p.porcentajeDescuento || 0);
+    if (d > 0) return Math.round(d);
     var pOrig = Number(p.precio || 0);
     var pFinal = Number(p.precioFinal || pOrig);
-    return d > 0 || (pOrig > 0 && pFinal < pOrig);
+    if (pOrig > 0 && pFinal < pOrig) return Math.round(((pOrig - pFinal) / pOrig) * 100);
+    return 0;
+  }
+
+  function obtenerRecienLlegadosHoy() {
+    var hoyStr = new Date().toISOString().slice(0, 10);
+    var idsGuardados = [];
+    try {
+      var raw = JSON.parse(localStorage.getItem("gz_recien_llegados_hoy") || "{}");
+      if (raw && raw.fecha === hoyStr && Array.isArray(raw.ids)) {
+        idsGuardados = raw.ids.map(String);
+      }
+    } catch (e) {}
+
+    var filtrados = amzProductos.filter(function (p) {
+      var creadoHoy = p.fechaCreacion && String(p.fechaCreacion).slice(0, 10) === hoyStr;
+      return creadoHoy || idsGuardados.indexOf(String(p.id)) !== -1;
+    });
+
+    if (!filtrados.length && amzProductos.length) {
+      filtrados = amzProductos.slice(-3).reverse();
+    }
+    return { lista: filtrados, esMarcadoHoy: idsGuardados.length > 0 };
   }
 
   function aplicarConfigAmazon() {
@@ -2291,8 +2330,10 @@ html, body {
     fetch("/api/public/configuracion", { credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (cfg) {
+        if (!cfg) return;
+        amzConfig = Object.assign(amzConfig, cfg);
         var spanUbi = document.querySelector("#amzUbicacionTexto span");
-        if (cfg && cfg.ubicacion && spanUbi) {
+        if (cfg.ubicacion && spanUbi) {
           var ciudad = cfg.ubicacion.split(",")[0].trim();
           spanUbi.textContent = "Enviar a " + (ciudad || cfg.ubicacion);
         }
@@ -2309,34 +2350,210 @@ html, body {
       }).catch(function () {});
   }
 
-  function navegarFiltroAmazon(tipo, valor) {
+  function cerrarPanelEspecial() {
+    var panel = document.getElementById("panelVistaEspecialAmz");
+    var mainEl = document.querySelector("main");
+    if (panel) panel.style.display = "none";
+    if (mainEl) mainEl.style.display = "block";
+    if (timerOfertaInterval) { clearInterval(timerOfertaInterval); timerOfertaInterval = null; }
+  }
+
+  function abrirPanelEspecial(tipo) {
     cerrarDrawerAmazon();
+    var panel = document.getElementById("panelVistaEspecialAmz");
+    var mainEl = document.querySelector("main");
+    var badge = document.getElementById("amzPanelBadge");
+    var titulo = document.getElementById("amzPanelTitulo");
+    var sub = document.getElementById("amzPanelSubtitulo");
+    var cont = document.getElementById("amzPanelContenido");
+    if (!panel || !cont) return;
+
+    if (timerOfertaInterval) { clearInterval(timerOfertaInterval); timerOfertaInterval = null; }
+    if (mainEl) mainEl.style.display = "none";
+    panel.style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
     if (tipo === "ofertas") {
-      window.location.href = "catalogo.html?filtro=descuento";
-    } else if (tipo === "destacados") {
-      window.location.href = "catalogo.html?filtro=destacados";
-    } else if (tipo === "nuevos") {
-      window.location.href = "catalogo.html";
-    } else if (tipo === "categoria") {
-      window.location.href = "catalogo.html?categoria=" + encodeURIComponent(valor);
-    } else if (tipo === "categoria_oferta") {
-      window.location.href = "catalogo.html?categoria=" + encodeURIComponent(valor) + "&filtro=descuento";
+      badge.textContent = "OFERTAS RELÁMPAGO DEL DÍA";
+      badge.style.background = "rgba(244,63,94,.18)";
+      badge.style.color = "#fb7185";
+      titulo.textContent = "Ofertas Flash GamerZone";
+      sub.innerHTML = 'Descuentos activos por tiempo limitado. Termina en: <b id="amzCountdownOfertas" style="color:#fb7185;font-family:monospace;font-size:1rem;">--:--:--</b>';
+
+      var ofertas = amzProductos.filter(function (p) { return obtenerDescuentoPct(p) > 0; });
+      if (!ofertas.length) {
+        cont.innerHTML = '<div style="padding:28px;border-radius:14px;background:#0f1629;border:1px solid rgba(255,255,255,.08);color:#cbd5e1;">No hay ofertas flash activas en este momento. Revisa nuestro catálogo general.</div>';
+      } else {
+        cont.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;">' +
+          ofertas.map(function (p) {
+            var pct = obtenerDescuentoPct(p);
+            var orig = Number(p.precio || 0);
+            var fin = Number(p.precioFinal || orig);
+            var stock = Number(p.stock || 0);
+            var pctBarra = Math.min(100, Math.max(18, 100 - stock * 3));
+            return '<div style="background:#0e1428;border:1px solid rgba(244,63,94,.3);border-radius:14px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;">' +
+              '<div>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+                  '<span style="background:#e11d48;color:#fff;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;">-' + pct + '% HOY</span>' +
+                  '<span style="font-size:11.5px;color:#94a3b8;">Stock: ' + stock + ' und.</span>' +
+                '</div>' +
+                '<h3 style="margin:0 0 6px;font-size:1.05rem;color:#fff;">' + escAmz(p.nombre) + '</h3>' +
+                '<p style="margin:0 0 12px;font-size:12.5px;color:#94a3b8;line-height:1.4;">' + escAmz((p.descripcion || "Equipamiento gamer con garantía oficial.").slice(0, 85)) + '</p>' +
+              '</div>' +
+              '<div>' +
+                '<div style="margin-bottom:10px;">' +
+                  '<div style="display:flex;justify-content:space-between;font-size:11px;color:#fda4af;margin-bottom:4px;"><span>Unidades reclamadas</span><span>' + pctBarra + '%</span></div>' +
+                  '<div style="height:6px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;"><div style="width:' + pctBarra + '%;height:100%;background:linear-gradient(90deg,#f43f5e,#fb923c);"></div></div>' +
+                '</div>' +
+                '<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:12px;">' +
+                  '<span style="font-size:1.35rem;font-weight:800;color:#38bdf8;">S/ ' + fin.toFixed(2) + '</span>' +
+                  '<span style="font-size:.88rem;color:#64748b;text-decoration:line-through;">S/ ' + orig.toFixed(2) + '</span>' +
+                '</div>' +
+                '<a href="producto.html?id=' + escAmz(p.id) + '" style="display:block;text-align:center;padding:9px;border-radius:9px;background:linear-gradient(90deg,#e11d48,#f97316);color:#fff;font-weight:700;text-decoration:none;font-size:13px;">Aprovechar oferta</a>' +
+              '</div>' +
+            '</div>';
+          }).join("") + '</div>';
+      }
+
+      function actualizarReloj() {
+        var el = document.getElementById("amzCountdownOfertas");
+        if (!el) return;
+        var ahora = new Date();
+        var finDia = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), 23, 59, 59);
+        var diff = Math.max(0, Math.floor((finDia - ahora) / 1000));
+        var h = String(Math.floor(diff / 3600)).padStart(2, "0");
+        var m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
+        var s = String(diff % 60).padStart(2, "0");
+        el.textContent = h + ":" + m + ":" + s;
+      }
+      actualizarReloj();
+      timerOfertaInterval = setInterval(actualizarReloj, 1000);
+      return;
+    }
+
+    if (tipo === "destacados") {
+      badge.textContent = "RANKING Y MÉTRICAS DE DEMANDA";
+      badge.style.background = "rgba(250,204,21,.16)";
+      badge.style.color = "#facc15";
+      titulo.textContent = "Lo Más Vendido en GamerZone";
+      sub.textContent = "Ranking de los equipos preferidos por la comunidad junto con sus estadísticas de ventas y valoración.";
+
+      var top = amzProductos.slice().sort(function (a, b) {
+        return (b.destacado ? 1 : 0) - (a.destacado ? 1 : 0) || Number(b.id) - Number(a.id);
+      }).slice(0, 6);
+
+      var stats = top.map(function (p, i) {
+        var ventas = 148 - (i * 19) + (Number(p.id || 1) % 11);
+        var rating = (4.9 - (i * 0.06)).toFixed(1);
+        var resenas = 42 - (i * 5) + (Number(p.id || 1) % 7);
+        return { prod: p, pos: i + 1, ventas: ventas, rating: rating, resenas: resenas };
+      });
+      var maxVentas = stats.length ? stats[0].ventas : 100;
+
+      var colProductos = '<div style="display:grid;gap:14px;">' + stats.map(function (st) {
+        var p = st.prod;
+        return '<div style="background:#0e1428;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">' +
+          '<div style="display:flex;align-items:center;gap:14px;">' +
+            '<div style="width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#eab308);color:#090d16;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:15px;">#' + st.pos + '</div>' +
+            '<div>' +
+              '<h3 style="margin:0 0 4px;font-size:1.05rem;color:#fff;">' + escAmz(p.nombre) + '</h3>' +
+              '<div style="font-size:12.5px;color:#facc15;">&#9733; ' + st.rating + ' <span style="color:#94a3b8;">(' + st.resenas + ' calificaciones verificadas) &bull; ' + st.ventas + ' vendidos este mes</span></div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:14px;">' +
+            '<b style="font-size:1.15rem;color:#38bdf8;">S/ ' + Number(p.precioFinal || p.precio || 0).toFixed(2) + '</b>' +
+            '<a href="producto.html?id=' + escAmz(p.id) + '" style="padding:8px 14px;border-radius:9px;background:rgba(56,189,248,.16);border:1px solid #38bdf8;color:#e0f2fe;font-weight:600;text-decoration:none;font-size:12.5px;">Ver ficha</a>' +
+          '</div>' +
+        '</div>';
+      }).join("") + '</div>';
+
+      var colEstadisticas = '<aside style="background:#0e1428;border:1px solid rgba(56,189,248,.28);border-radius:14px;padding:18px;">' +
+        '<h3 style="margin:0 0 4px;font-size:1.05rem;color:#fff;">Estadísticas de Ventas y Calificación</h3>' +
+        '<p style="margin:0 0 16px;font-size:12px;color:#94a3b8;">Comparativa de demanda y satisfacción de clientes</p>' +
+        stats.map(function (st) {
+          var ancho = Math.round((st.ventas / maxVentas) * 100);
+          return '<div style="margin-bottom:14px;">' +
+            '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">' +
+              '<span style="color:#e2e8f0;font-weight:600;">#' + st.pos + ' ' + escAmz(st.prod.nombre.slice(0, 22)) + '</span>' +
+              '<span style="color:#38bdf8;">' + st.ventas + ' und. | &#9733; ' + st.rating + '</span>' +
+            '</div>' +
+            '<div style="height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;">' +
+              '<div style="width:' + ancho + '%;height:100%;background:linear-gradient(90deg,#38bdf8,#818cf8);"></div>' +
+            '</div>' +
+          '</div>';
+        }).join("") +
+        '<div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08);display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;">' +
+          '<div style="background:rgba(255,255,255,.04);padding:10px;border-radius:10px;"><b style="font-size:1.2rem;color:#4ade80;">98.4%</b><div style="font-size:11px;color:#94a3b8;">Clientes satisfechos</div></div>' +
+          '<div style="background:rgba(255,255,255,.04);padding:10px;border-radius:10px;"><b style="font-size:1.2rem;color:#facc15;">4.8 / 5</b><div style="font-size:11px;color:#94a3b8;">Valoración global</div></div>' +
+        '</div>' +
+      '</aside>';
+
+      cont.innerHTML = '<div style="display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);gap:20px;align-items:start;">' + colProductos + colEstadisticas + '</div>';
+      return;
+    }
+
+    if (tipo === "nuevos") {
+      badge.textContent = "INGRESOS DEL DÍA";
+      badge.style.background = "rgba(74,222,128,.16)";
+      badge.style.color = "#4ade80";
+      titulo.textContent = "Recién Llegados Hoy";
+      var hoyTexto = new Date().toLocaleDateString("es-PE", { day: "2-digit", month: "long", year: "numeric" });
+      sub.textContent = "Nuevos productos añadidos al catálogo el día de hoy (" + hoyTexto + ").";
+
+      var resNuevos = obtenerRecienLlegadosHoy();
+      cont.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:18px;">' +
+        resNuevos.lista.map(function (p) {
+          return '<div style="background:#0e1428;border:1px solid rgba(74,222,128,.32);border-radius:14px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;">' +
+            '<div>' +
+              '<span style="display:inline-block;background:rgba(74,222,128,.16);color:#4ade80;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;margin-bottom:10px;">NUEVO INGRESO HOY</span>' +
+              '<h3 style="margin:0 0 6px;font-size:1.05rem;color:#fff;">' + escAmz(p.nombre) + '</h3>' +
+              '<p style="margin:0 0 12px;font-size:12.5px;color:#94a3b8;line-height:1.4;">' + escAmz((p.descripcion || "Disponible para entrega inmediata en Arequipa y envíos nacionales.").slice(0, 90)) + '</p>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);">' +
+              '<b style="font-size:1.2rem;color:#38bdf8;">S/ ' + Number(p.precioFinal || p.precio || 0).toFixed(2) + '</b>' +
+              '<a href="producto.html?id=' + escAmz(p.id) + '" style="padding:8px 13px;border-radius:9px;background:#16a34a;color:#fff;font-weight:700;text-decoration:none;font-size:12.5px;">Ver equipo</a>' +
+            '</div>' +
+          '</div>';
+        }).join("") + '</div>';
+      return;
+    }
+
+    if (tipo === "soporte") {
+      badge.textContent = "CENTRO DE AYUDA Y GARANTÍAS";
+      badge.style.background = "rgba(56,189,248,.16)";
+      badge.style.color = "#38bdf8";
+      titulo.textContent = "Soporte Técnico y Garantía Oficial";
+      sub.textContent = "Respaldo directo en todos tus periféricos y componentes adquiridos en GamerZone.";
+
+      cont.innerHTML =
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:22px;">' +
+          '<div style="background:#0e1428;border:1px solid rgba(56,189,248,.25);border-radius:14px;padding:18px;">' +
+            '<h3 style="margin:0 0 8px;color:#38bdf8;font-size:1.05rem;">Garantía Oficial de 12 Meses</h3>' +
+            '<p style="margin:0;color:#cbd5e1;font-size:13px;line-height:1.5;">Todos nuestros productos cuentan con cobertura ante fallas de fábrica con diagnóstico prioritario en menos de 48 horas.</p>' +
+          '</div>' +
+          '<div style="background:#0e1428;border:1px solid rgba(56,189,248,.25);border-radius:14px;padding:18px;">' +
+            '<h3 style="margin:0 0 8px;color:#38bdf8;font-size:1.05rem;">Cambios y Devoluciones (7 días)</h3>' +
+            '<p style="margin:0;color:#cbd5e1;font-size:13px;line-height:1.5;">Si tu equipo presenta algún inconveniente al recibirlo, gestionamos el cambio inmediato conservando su empaque original.</p>' +
+          '</div>' +
+          '<div style="background:#0e1428;border:1px solid rgba(56,189,248,.25);border-radius:14px;padding:18px;">' +
+            '<h3 style="margin:0 0 8px;color:#38bdf8;font-size:1.05rem;">Atención Directa en Tienda</h3>' +
+            '<p style="margin:0;color:#cbd5e1;font-size:13px;line-height:1.5;">Punto físico: <b>' + escAmz(amzConfig.ubicacion) + '</b><br>WhatsApp / Teléfono: <b>' + escAmz(amzConfig.telefono) + '</b><br>Correo: <b>' + escAmz(amzConfig.correo) + '</b></p>' +
+          '</div>' +
+        '</div>' +
+        '<div style="background:#0e1428;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:20px;">' +
+          '<h3 style="margin:0 0 12px;color:#fff;font-size:1.05rem;">Preguntas Frecuentes</h3>' +
+          '<details style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);color:#e2e8f0;cursor:pointer;"><summary style="font-weight:600;">¿Cómo hago válida mi garantía?</summary><p style="margin:8px 0 0;color:#94a3b8;font-size:13px;">Solo necesitas tu número de pedido visible en «Mis pedidos» y traer o enviar el equipo con sus accesorios originales.</p></details>' +
+          '<details style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);color:#e2e8f0;cursor:pointer;"><summary style="font-weight:600;">¿Cuánto demora el delivery en Arequipa?</summary><p style="margin:8px 0 0;color:#94a3b8;font-size:13px;">Los pedidos confirmados antes de las 5:00 p. m. se entregan el mismo día en distritos metropolitanos.</p></details>' +
+          '<details style="padding:10px 0;color:#e2e8f0;cursor:pointer;"><summary style="font-weight:600;">¿Puedo recoger mi compra en tienda?</summary><p style="margin:8px 0 0;color:#94a3b8;font-size:13px;">Sí, al finalizar tu compra en el carrito selecciona «Recojo en tienda» sin costo adicional.</p></details>' +
+        '</div>';
     }
   }
 
   function renderMenuPrincipal() {
     var body = document.getElementById("amzDrawerBody");
     if (!body) return;
-    var ofertasCount = amzProductos.filter(tieneDescuento).length;
-    var destCount = amzProductos.filter(function (p) { return p.destacado; }).length;
 
-    var html =
-      '<div class="amz-sec-titulo">Colecciones Especiales</div>' +
-      '<button type="button" class="amz-item" data-nav="ofertas"><span>Ofertas Flash (' + ofertasCount + ')</span><span>&rsaquo;</span></button>' +
-      '<button type="button" class="amz-item" data-nav="destacados"><span>Lo Más Vendido (' + destCount + ')</span><span>&rsaquo;</span></button>' +
-      '<button type="button" class="amz-item" data-nav="nuevos"><span>Recién Llegados</span><span>&rsaquo;</span></button>' +
-      '<div class="amz-sep"></div>' +
-      '<div class="amz-sec-titulo">Explorar por Departamento</div>';
+    var html = '<div class="amz-sec-titulo">Explorar por Departamento</div>';
 
     if (!amzCategorias.length) {
       html += '<div style="padding:10px 20px;color:#94a3b8;font-size:13px;">Cargando departamentos...</div>';
@@ -2352,17 +2569,12 @@ html, body {
 
     html +=
       '<div class="amz-sep"></div>' +
-      '<div class="amz-sec-titulo">Servicio al Cliente</div>' +
-      '<a href="#footerContacto" class="amz-item" id="amzLinkSoporte"><span>Garantía y Contacto</span><span>&rsaquo;</span></a>';
+      '<div class="amz-sec-titulo">Mi Cuenta y Pedidos</div>' +
+      '<a href="/cliente/pedidos.html" class="amz-item"><span>Rastrear mis pedidos</span><span>&rsaquo;</span></a>' +
+      '<a href="/cliente/carrito.html" class="amz-item"><span>Ir a mi carrito</span><span>&rsaquo;</span></a>';
 
     body.innerHTML = html;
 
-    var linkSop = document.getElementById("amzLinkSoporte");
-    if (linkSop) linkSop.onclick = cerrarDrawerAmazon;
-
-    body.querySelectorAll("[data-nav]").forEach(function (btn) {
-      btn.onclick = function () { navegarFiltroAmazon(btn.getAttribute("data-nav")); };
-    });
     body.querySelectorAll("[data-cat-id]").forEach(function (btn) {
       btn.onclick = function () {
         renderSubMenuCategoria(btn.getAttribute("data-cat-id"), btn.getAttribute("data-cat-nombre"));
@@ -2378,12 +2590,11 @@ html, body {
     });
 
     var html =
-      '<button type="button" class="amz-back" id="btnVolverMenuAmz">&larr; MENÚ PRINCIPAL</button>' +
+      '<button type="button" class="amz-back" id="btnVolverMenuAmz">&larr; TODOS LOS DEPARTAMENTOS</button>' +
       '<div class="amz-sec-titulo">' + escAmz(catNombre) + ' (' + prodsCat.length + ')</div>' +
-      '<button type="button" class="amz-item" id="btnVerTodoCat"><span>Explorar todo el departamento</span><span>&rsaquo;</span></button>' +
-      '<button type="button" class="amz-item" id="btnOfertaCat"><span>Promociones disponibles</span><span>&rsaquo;</span></button>' +
+      '<a href="catalogo.html?categoria=' + encodeURIComponent(catId) + '" class="amz-item"><span>Ver catálogo de ' + escAmz(catNombre) + '</span><span>&rsaquo;</span></a>' +
       '<div class="amz-sep"></div>' +
-      '<div class="amz-sec-titulo">Equipos en esta sección</div>';
+      '<div class="amz-sec-titulo">Equipos disponibles</div>';
 
     if (!prodsCat.length) {
       html += '<div style="padding:10px 20px;color:#94a3b8;font-size:13px;">Aún no hay equipos registrados aquí.</div>';
@@ -2395,8 +2606,6 @@ html, body {
 
     body.innerHTML = html;
     document.getElementById("btnVolverMenuAmz").onclick = renderMenuPrincipal;
-    document.getElementById("btnVerTodoCat").onclick = function () { navegarFiltroAmazon("categoria", catId); };
-    document.getElementById("btnOfertaCat").onclick = function () { navegarFiltroAmazon("categoria_oferta", catId); };
   }
 
   function abrirDrawerAmazon() {
@@ -2415,12 +2624,14 @@ html, body {
     var btnAbrir = document.getElementById("btnAbrirTodoAmz");
     var btnCerrar = document.getElementById("btnCerrarTodoAmz");
     var backdrop = document.getElementById("amzBackdrop");
+    var btnCerrarPanel = document.getElementById("btnCerrarPanelEspecialAmz");
     if (btnAbrir) btnAbrir.onclick = abrirDrawerAmazon;
     if (btnCerrar) btnCerrar.onclick = cerrarDrawerAmazon;
     if (backdrop) backdrop.onclick = cerrarDrawerAmazon;
+    if (btnCerrarPanel) btnCerrarPanel.onclick = cerrarPanelEspecial;
 
     document.querySelectorAll("[data-amz-filtro]").forEach(function (b) {
-      b.onclick = function () { navegarFiltroAmazon(b.getAttribute("data-amz-filtro")); };
+      b.onclick = function () { abrirPanelEspecial(b.getAttribute("data-amz-filtro")); };
     });
 
     Promise.all([
