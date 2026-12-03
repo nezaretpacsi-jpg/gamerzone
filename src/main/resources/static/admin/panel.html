@@ -532,8 +532,8 @@
   <p style="color:var(--muted);margin-top:-6px;margin-bottom:18px;">Publica un producto nuevo del día o selecciona qué productos existentes aparecen en el panel <b>Recién Llegados</b> de la portada.</p>
 
   <div style="display:grid;grid-template-columns:minmax(290px,1fr) minmax(0,1.4fr);gap:20px;align-items:start;">
-    <form id="formNuevoHoyAdmin" style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:11px;">
-      <h3 style="margin:0 0 4px;font-size:1.05rem;">Registrar nuevo ingreso del día</h3>
+        <form id="formNuevoHoyAdmin" style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;">
+      <h3 style="margin:0 0 2px;font-size:1.05rem;">Registrar nuevo ingreso del día</h3>
       <label style="font-size:.86rem;">Nombre del producto *
         <input type="text" id="nhNombre" required maxlength="120" placeholder="Ej. Teclado Mecánico RGB 65%" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:var(--bg);color:var(--text);border:1px solid var(--line)">
       </label>
@@ -551,7 +551,25 @@
       <label style="font-size:.86rem;">Descripción breve
         <input type="text" id="nhDescripcion" maxlength="220" placeholder="Switches red, iluminación RGB..." style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:var(--bg);color:var(--text);border:1px solid var(--line)">
       </label>
-      <button type="submit" class="btn-primario" style="margin-top:4px;">+ Publicar en Recién Llegados</button>
+
+      <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.02);display:grid;gap:10px;">
+        <div>
+          <strong style="font-size:.9rem;display:block;">Imagen y vídeo del producto</strong>
+          <small style="color:var(--muted);font-size:.78rem;">Elige los archivos desde tu computadora. Verás una vista previa y se suben al publicar.</small>
+        </div>
+        <div>
+          <label style="font-size:.82rem;color:var(--muted);display:block;margin-bottom:4px;">Imagen (JPG, PNG, WEBP o GIF, máximo 5 MB)</label>
+          <input type="file" id="nhArchivoImagen" accept="image/jpeg,image/png,image/webp,image/gif" style="font-size:.82rem;color:var(--text);">
+          <div id="nhPreviewImagen" style="margin-top:6px;min-height:46px;border:1px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.82rem;overflow:hidden;">Sin imagen</div>
+        </div>
+        <div>
+          <label style="font-size:.82rem;color:var(--muted);display:block;margin-bottom:4px;">Vídeo demostrativo (MP4 o WEBM, máximo 100 MB)</label>
+          <input type="file" id="nhArchivoVideo" accept="video/mp4,video/webm" style="font-size:.82rem;color:var(--text);">
+          <div id="nhPreviewVideo" style="margin-top:6px;min-height:46px;border:1px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.82rem;overflow:hidden;">Sin vídeo</div>
+        </div>
+      </div>
+
+      <button type="submit" id="btnSubmitNuevoHoy" style="margin-top:2px;padding:10px 16px;border:0;border-radius:10px;background:linear-gradient(90deg,#38bdf8,#818cf8);color:#fff;font-weight:700;font-size:.92rem;cursor:pointer;">+ Publicar en Recién Llegados</button>
       <div id="msgNuevoHoy" style="font-size:.85rem;"></div>
     </form>
 
@@ -1777,12 +1795,53 @@
     });
   });
 
+  var inpNhImg = document.getElementById("nhArchivoImagen");
+  var inpNhVid = document.getElementById("nhArchivoVideo");
+
+  if (inpNhImg) {
+    inpNhImg.addEventListener("change", function () {
+      var prev = document.getElementById("nhPreviewImagen");
+      var f = inpNhImg.files && inpNhImg.files[0];
+      if (!f) { prev.innerHTML = "Sin imagen"; return; }
+      var url = URL.createObjectURL(f);
+      prev.innerHTML = '<img src="' + url + '" alt="Vista previa" style="max-height:130px;width:auto;display:block;margin:6px auto;border-radius:6px;">';
+    });
+  }
+
+  if (inpNhVid) {
+    inpNhVid.addEventListener("change", function () {
+      var prev = document.getElementById("nhPreviewVideo");
+      var f = inpNhVid.files && inpNhVid.files[0];
+      if (!f) { prev.innerHTML = "Sin vídeo"; return; }
+      var url = URL.createObjectURL(f);
+      prev.innerHTML = '<video src="' + url + '" controls style="max-height:140px;width:100%;display:block;border-radius:6px;"></video>';
+    });
+  }
+
   var formNh = document.getElementById("formNuevoHoyAdmin");
   if (formNh) {
     formNh.addEventListener("submit", async function (e) {
       e.preventDefault();
       var msg = document.getElementById("msgNuevoHoy");
-      msg.textContent = "Publicando ingreso...";
+      var btnSub = document.getElementById("btnSubmitNuevoHoy");
+      var imgFile = inpNhImg && inpNhImg.files && inpNhImg.files[0];
+      var vidFile = inpNhVid && inpNhVid.files && inpNhVid.files[0];
+
+      if (imgFile && imgFile.size > 5 * 1024 * 1024) {
+        msg.style.color = "#fb7185";
+        msg.textContent = "La imagen supera el máximo de 5 MB.";
+        return;
+      }
+      if (vidFile && vidFile.size > 100 * 1024 * 1024) {
+        msg.style.color = "#fb7185";
+        msg.textContent = "El vídeo supera el máximo de 100 MB.";
+        return;
+      }
+
+      if (btnSub) btnSub.disabled = true;
+      msg.style.color = "#38bdf8";
+      msg.textContent = "Creando producto...";
+
       var cuerpo = {
         nombre: document.getElementById("nhNombre").value.trim(),
         categoriaId: Number(document.getElementById("nhCategoria").value),
@@ -1792,20 +1851,51 @@
         destacado: true,
         activo: true
       };
+
       var r = await api("/api/admin/productos", { metodo: "POST", cuerpo: cuerpo });
-      if (r && r.ok && r.datos) {
+      if (r && r.ok && r.datos && r.datos.id) {
+        var nuevoId = r.datos.id;
+        var erroresMedia = [];
+
+        if (imgFile) {
+          msg.textContent = "Subiendo imagen del producto...";
+          var fdImg = new FormData();
+          fdImg.append("archivo", imgFile);
+          var upImg = await api("/api/admin/productos/" + nuevoId + "/imagen", { metodo: "POST", formulario: fdImg });
+          if (!upImg || !upImg.ok) erroresMedia.push("imagen");
+        }
+
+        if (vidFile) {
+          msg.textContent = "Subiendo vídeo demostrativo...";
+          var fdVid = new FormData();
+          fdVid.append("archivo", vidFile);
+          var upVid = await api("/api/admin/productos/" + nuevoId + "/video", { metodo: "POST", formulario: fdVid });
+          if (!upVid || !upVid.ok) erroresMedia.push("vídeo");
+        }
+
         var lista = obtenerIdsHoyAdmin();
-        lista.push(String(r.datos.id));
+        lista.push(String(nuevoId));
         guardarIdsHoyAdmin(lista);
+
         formNh.reset();
-        msg.style.color = "#4ade80";
-        msg.textContent = "Producto creado y añadido a Recién Llegados (Hoy).";
+        if (document.getElementById("nhPreviewImagen")) document.getElementById("nhPreviewImagen").innerHTML = "Sin imagen";
+        if (document.getElementById("nhPreviewVideo")) document.getElementById("nhPreviewVideo").innerHTML = "Sin vídeo";
+
+        if (erroresMedia.length) {
+          msg.style.color = "#fbbf24";
+          msg.textContent = "Producto creado, pero falló la subida de: " + erroresMedia.join(" y ") + ".";
+        } else {
+          msg.style.color = "#4ade80";
+          msg.textContent = "Producto, imagen y vídeo publicados en Recién Llegados (Hoy).";
+        }
+
         await cargarProductos();
         renderVistaRecienLlegados();
       } else {
         msg.style.color = "#fb7185";
         msg.textContent = (r && r.datos && r.datos.error) || "No se pudo publicar el producto.";
       }
+      if (btnSub) btnSub.disabled = false;
     });
   }
 </script>
